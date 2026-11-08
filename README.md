@@ -10,6 +10,8 @@ Jogo de estratégia por turnos na história do Brasil, de 1500 a 1889, em pixel 
 - Mapa hexagonal do território brasileiro, com biomas, rios e jazidas de ouro.
 - Eventos históricos de 1530 a 1889.
 - Diplomacia, estudos, maravilhas e personagens históricas.
+- Tutorial passo a passo na primeira partida (pode ser revisto em Menu → Tutorial passo a passo).
+- Interface compacta no celular, em pé ou deitado.
 - Multijogador com salas protegidas por senha (até 6 pessoas, uma vez de cada), com conexão direta entre os navegadores.
 
 ## Multijogador
