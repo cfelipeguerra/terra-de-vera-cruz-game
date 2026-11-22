@@ -465,6 +465,9 @@ body{--f-menu:"Silkscreen", "Courier New", monospace}
   .tut{left:auto;right:var(--gut-r);transform:none;width:min(360px,46vw)}
   .banner .by{font-size:48px}
 }
+/* v13: camada de luz */
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;image-rendering:pixelated}
+body.menu #fx{display:none!important}
 </style>
 
 <div id="stage" aria-label="Mapa 3D do Brasil colonial"></div>
@@ -3028,6 +3031,7 @@ function loop(now){
   ctx.globalAlpha=1;
   ctx.drawImage(Wd.fog,0,0);
   ambientStep(dt,V); ambientSky(ctx,V,tt);
+  fxRender(V,tt,dt);
   // rótulos e textos flutuantes
   if(G.hoverDirty){ G.hoverDirty=false; const ti=G.hoverXY?pickTile(G.hoverXY.x,G.hoverXY.y):null; if(ti!==G.hoverTile) updateHover(ti); }
   const dpr=G.dpr||1, toCss=(x,y)=>[(x*s-V.vx)/dpr,(y*s-V.vy)/dpr];
@@ -3038,7 +3042,7 @@ function loop(now){
   for(let i=G.floaters.length-1;i>=0;i--){ const f=G.floaters[i]; f.t+=dt; const [sx,sy]=toCss(f.x, f.y-f.t*26); f.el.style.transform=`translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%,-50%)`; f.el.style.opacity=String(Math.max(0,1-f.t/1.4)); if(f.t>1.4){ f.el.remove(); G.floaters.splice(i,1); } }
   miniFrame();
 }
-function syncAll(){ renderHUD(); if(!G || !G.world) return; syncCities(); syncFields(); buildBorders(); applyFog(); MINI.dirty=true; G.hoverTile=-2; G.hoverDirty=true; DIRTY.all=DIRTY.borders=DIRTY.fog=DIRTY.decor=false; }
+function syncAll(){ FX.lightDirty=true; renderHUD(); if(!G || !G.world) return; syncCities(); syncFields(); buildBorders(); applyFog(); MINI.dirty=true; G.hoverTile=-2; G.hoverDirty=true; DIRTY.all=DIRTY.borders=DIRTY.fog=DIRTY.decor=false; }
 function pickTile(x,y){ const V=G.v; if(!V) return null; const r=G.canvas.getBoundingClientRect(), dpr=G.dpr||1;
   const wx=Math.floor(((x-r.left)*dpr+V.vx)/V.s), wy=Math.floor(((y-r.top)*dpr+V.vy)/V.s), Wd=G.world;
   if(wx<0||wy<0||wx>=Wd.WW||wy>=Wd.WH) return null; const t=tileAtPx(wx,wy); return t<0?null:t; }
@@ -3093,6 +3097,162 @@ function hoverInfo(ti){
   if(o) h+=`<br>${rd(o.f)}${esc(UT[o.type].n)} · vida ${o.hp}%${vetLvl(o)?' · '+'★'.repeat(vetLvl(o)):''}`;
   return h;
 }
+
+/* =========================================================
+   v13: CAMADA DE LUZ EM WEBGL (dia e noite, luz das povoações, água, relevo)
+   O mapa continua desenhado no canvas 2D; esta camada lê a imagem pronta
+   e aplica iluminação por shader. Se o WebGL falhar, o jogo segue em 2D.
+   ========================================================= */
+const FX={on:true, cyc:true, ok:false, gl:null, cv:null, prog:null, u:{}, tScene:null, tGeo:null, tLight:null, wd:null, lightDirty:true, lc:null,
+  phase:0.12, cost:0, frames:0, guard:true, warned:false};
+const FX_PERIOD=420; // segundos para um dia completo
+(function(){ try{ const a=localStorage.getItem('tvc-fx'), b=localStorage.getItem('tvc-cyc'); if(a) FX.on=a==='1'; if(b) FX.cyc=b==='1'; }catch(e){} })();
+const FX_VS=`attribute vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`;
+const FX_FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uScene, uGeo, uLight;
+uniform vec2 uRes, uGrid; uniform vec3 uView; uniform float uT, uGS;
+uniform vec3 uMul, uAdd, uSunC, uSunD; uniform float uSat, uNight, uSun, uVig;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x), mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x), f.y); }
+vec2 gUV(vec2 wp){ return (wp/uGS+0.5)/uGrid; }
+float wl(vec3 c){ return step(c.r+0.1,c.b)*step(c.g-0.03,c.b); }
+void main(){
+  vec2 sp=vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y), uv=sp/uRes;
+  float s=uView.z; vec2 wp=(sp+uView.xy)/s, wq=floor(wp)+0.5;
+  vec3 c=texture2D(uScene,uv).rgb;
+  vec4 g=texture2D(uGeo,gUV(wq));
+  float sea=smoothstep(0.51,0.56,g.r)*wl(c);
+  // água: ondulação de 1 pixel de arte e brilhos do sol ou da lua
+  if(sea>0.){
+    float n=vn(wq*vec2(0.045,0.09)+vec2(uT*0.11,uT*0.07));
+    float ph=wq.y*0.33+n*7.0+uT*1.9;
+    vec2 q=floor(wp)+vec2(floor(sin(ph)*1.35+0.5),0.)+0.5;
+    vec3 c2=texture2D(uScene,(q*s-uView.xy)/uRes).rgb;
+    c=mix(c,c2,wl(c2));
+    float deep=smoothstep(0.62,0.95,g.r);
+    float sh=vn(wq*vec2(0.13,0.34)+vec2(uT*0.5,-uT*0.21));
+    float tw=step(0.83,sh)*step(0.45,h21(floor(wq*0.5)+floor(uT*4.0)));
+    c+=tw*uSunC*(0.34-0.12*deep);
+    float cau=vn(wq*0.11+vec2(uT*0.3,uT*0.17))*vn(wq*0.07-vec2(uT*0.2,0.));
+    c+=(1.-deep)*smoothstep(0.32,0.5,cau)*0.06*uSun;
+  }
+  // relevo: luz do sol que muda de direção ao longo do dia
+  float land=1.-smoothstep(0.48,0.56,g.r);
+  if(land>0.){
+    vec2 e=vec2(1.5/uGrid.x,1.5/uGrid.y), gp=gUV(wq);
+    float hx=texture2D(uGeo,gp+vec2(e.x,0.)).g-texture2D(uGeo,gp-vec2(e.x,0.)).g;
+    float hy=texture2D(uGeo,gp+vec2(0.,e.y)).g-texture2D(uGeo,gp-vec2(0.,e.y)).g;
+    vec3 nrm=normalize(vec3(-hx*9.,-hy*9.,1.));
+    float lit=dot(nrm,normalize(uSunD))-normalize(uSunD).z;
+    c*=1.+clamp(lit,-0.4,0.4)*0.55*uSun*land;
+  }
+  vec3 day=c;
+  // cor da hora do dia
+  c=c*uMul+uAdd;
+  float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,uSat);
+  // luz das povoações à noite
+  float L=texture2D(uLight,gUV(wp)).r;
+  float fl=0.88+0.12*vn(vec2(uT*2.7,floor(wp.x/24.)+floor(wp.y/24.)*7.));
+  float k=clamp(L*uNight*1.35*fl,0.,1.);
+  c=mix(c,day*vec3(1.08,0.9,0.68),k*0.85);
+  c+=vec3(1.,0.55,0.2)*L*L*uNight*0.32*fl;
+  // vinheta leve
+  vec2 d=uv-0.5; c*=1.-uVig*smoothstep(0.35,0.85,length(d*vec2(uRes.x/uRes.y,1.)*0.9));
+  gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`;
+function fxInit(){
+  if(FX.cv) return FX.ok;
+  const cv=document.createElement('canvas'); cv.id='fx'; cv.setAttribute('aria-hidden','true'); FX.cv=cv;
+  let gl=null; try{ gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'}); }catch(e){}
+  if(!gl){ FX.ok=false; return false; }
+  const sh=(t,src)=>{ const o=gl.createShader(t); gl.shaderSource(o,src); gl.compileShader(o); if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  try{ const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,FX_VS)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FX_FS)); gl.bindAttribLocation(p,0,'p'); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); FX.prog=p; }
+  catch(e){ console.warn('Efeitos de luz indisponíveis:', e.message); FX.ok=false; return false; }
+  gl.useProgram(FX.prog);
+  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  ['uScene','uGeo','uLight','uRes','uGrid','uView','uT','uGS','uMul','uAdd','uSunC','uSunD','uSat','uNight','uSun','uVig'].forEach(n=>FX.u[n]=gl.getUniformLocation(FX.prog,n));
+  const tex=(filt)=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filt); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filt);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); return t; };
+  FX.tScene=tex(gl.NEAREST); FX.tGeo=tex(gl.LINEAR); FX.tLight=tex(gl.LINEAR);
+  gl.uniform1i(FX.u.uScene,0); gl.uniform1i(FX.u.uGeo,1); gl.uniform1i(FX.u.uLight,2);
+  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); FX.ok=false; cv.style.display='none'; });
+  $('stage').appendChild(cv); FX.gl=gl; FX.ok=true; return true;
+}
+// grade do mundo: R = distância à costa (0,5 no litoral, maior no mar), G = altitude
+function fxGeo(){
+  const gl=FX.gl, Wd=G.world, n=Wd.GX*Wd.GY, d=new Uint8Array(n*4);
+  let hmin=1e9,hmax=-1e9; for(let i=0;i<n;i++){ const h=Wd.hG[i]; if(Wd.sdG[i]>0){ if(h<hmin)hmin=h; if(h>hmax)hmax=h; } }
+  const hr=Math.max(1e-3,hmax-hmin);
+  for(let i=0;i<n;i++){ const sd=Wd.sdG[i]; d[i*4]=Math.round(clamp(0.5-sd*0.16,0,1)*255); d[i*4+1]=sd>0?Math.round(clamp((Wd.hG[i]-hmin)/hr,0,1)*255):0; d[i*4+3]=255; }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,FX.tGeo); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,Wd.GX,Wd.GY,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
+  FX.wd=Wd; FX.lightDirty=true;
+}
+// mapa de luz: brilho quente em volta de cada povoação explorada
+function fxLights(){
+  const gl=FX.gl, Wd=G.world, ST=S||BG; if(!ST) return;
+  if(!FX.lc || FX.lc.width!==Wd.GX){ FX.lc=mkCanvas(Wd.GX,Wd.GY); }
+  const c=FX.lc.getContext('2d'); c.globalCompositeOperation='source-over'; c.fillStyle='#000'; c.fillRect(0,0,Wd.GX,Wd.GY); c.globalCompositeOperation='lighter';
+  for(const ct of ST.cities){ if(!ST.explored[ct.t]) continue; const [x,y]=hexPx(ct.t), gx=x/GS+0.5, gy=(y-6)/GS+0.5;
+    const r=(ct.f==='neu'?3.6:4.4)+Math.min(4,ct.pop*0.45), a=ct.f==='neu'?0.55:0.8;
+    const gr=c.createRadialGradient(gx,gy,0,gx,gy,r); gr.addColorStop(0,`rgba(255,255,255,${a})`); gr.addColorStop(0.45,`rgba(255,255,255,${a*0.55})`); gr.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=gr; c.beginPath(); c.arc(gx,gy,r,0,Math.PI*2); c.fill(); }
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,FX.tLight); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,FX.lc);
+  FX.lightDirty=false;
+}
+// hora do dia: quadros-chave [fase, multiplicador, soma, saturação, noite, sol]
+const FX_KEYS=[
+  [0.00,[0.92,0.80,0.86],[0.05,0.02,0.04],0.92,0.35,0.35],
+  [0.07,[1.03,1.00,0.95],[0.01,0.00,0.00],1.04,0.00,0.85],
+  [0.30,[1.04,1.03,1.00],[0.00,0.00,0.00],1.08,0.00,1.00],
+  [0.56,[1.04,1.02,0.98],[0.00,0.00,0.00],1.07,0.00,0.95],
+  [0.66,[1.08,0.98,0.85],[0.02,0.01,0.00],1.04,0.05,0.80],
+  [0.73,[0.84,0.66,0.76],[0.03,0.00,0.04],0.92,0.55,0.35],
+  [0.79,[0.52,0.60,0.88],[0.01,0.02,0.06],0.66,1.00,0.10],
+  [0.93,[0.52,0.60,0.88],[0.01,0.02,0.06],0.66,1.00,0.10],
+  [1.00,[0.92,0.80,0.86],[0.05,0.02,0.04],0.92,0.35,0.35]];
+function fxTime(p){
+  let i=0; while(i<FX_KEYS.length-2 && FX_KEYS[i+1][0]<=p) i++;
+  const a=FX_KEYS[i], b=FX_KEYS[i+1], k0=(p-a[0])/Math.max(1e-6,b[0]-a[0]), k=k0*k0*(3-2*k0), mx=(x,y)=>x+(y-x)*k;
+  const ang=Math.PI*clamp((p-0.0)/0.76,0,1);  // o sol nasce a leste e se põe a oeste
+  return {mul:a[1].map((x,j)=>mx(x,b[1][j])), add:a[2].map((x,j)=>mx(x,b[2][j])), sat:mx(a[3],b[3]), night:mx(a[4],b[4]), sun:mx(a[5],b[5]),
+    dir:[Math.cos(ang)*0.75, -0.35, 0.55+Math.sin(ang)*0.45]};
+}
+function fxActive(){ return FX.on && FX.ok && !document.body.classList.contains('menu'); }
+function fxRender(V,tt,dt){
+  if(!FX.on){ if(FX.cv && FX.cv.style.display!=='none') FX.cv.style.display='none'; return; }
+  if(!FX.ok && !FX.cv) fxInit(); if(!FX.ok) return;
+  const t0=performance.now(), gl=FX.gl, cv=FX.cv;
+  if(cv.style.display==='none') cv.style.display='';
+  if(cv.width!==V.cw || cv.height!==V.ch){ cv.width=V.cw; cv.height=V.ch; }
+  if(FX.wd!==G.world) fxGeo();
+  if(FX.lightDirty) fxLights();
+  if(FX.cyc) FX.phase=(FX.phase+dt/FX_PERIOD)%1;
+  const D=fxTime(FX.cyc?FX.phase:0.3);
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,FX.tScene); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,G.canvas);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,FX.tGeo);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,FX.tLight);
+  const U=FX.u, Wd=G.world, nt=D.night;
+  gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform2f(U.uGrid,Wd.GX,Wd.GY); gl.uniform3f(U.uView,V.vx,V.vy,V.s);
+  gl.uniform1f(U.uT,tt%3600); gl.uniform1f(U.uGS,GS);
+  gl.uniform3fv(U.uMul,D.mul); gl.uniform3fv(U.uAdd,D.add); gl.uniform1f(U.uSat,D.sat); gl.uniform1f(U.uNight,nt); gl.uniform1f(U.uSun,D.sun);
+  gl.uniform3f(U.uSunC, 1.0-0.25*nt, 0.95-0.15*nt, 0.78+0.2*nt); gl.uniform3fv(U.uSunD,D.dir); gl.uniform1f(U.uVig,0.10+0.12*nt);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  // proteção: se a cópia da imagem pesar demais neste aparelho, desliga os efeitos
+  const c=performance.now()-t0; FX.cost=FX.cost*0.95+c*0.05; FX.frames++;
+  if(FX.guard && FX.frames>90 && FX.cost>14){ FX.on=false; cv.style.display='none'; if(!FX.warned){ FX.warned=true; toast('Efeitos de luz desligados para manter o jogo fluido. Dá para religar no Menu.'); } }
+}
+function fxSet(k,v){ FX[k]=v; try{ localStorage.setItem(k==='on'?'tvc-fx':'tvc-cyc', v?'1':'0'); }catch(e){} if(k==='on' && v){ FX.frames=0; FX.cost=0; } }
 
 /* ---------- minimapa ---------- */
 const MINI={on:true, s:1, dpr:1, w:0, h:0, base:null, dirty:true, x0:0, z0:0};
@@ -3504,6 +3664,8 @@ function showOptions(){
   titlePanel(`<div class="p-h">Opções</div>
     <div class="list">
       <div class="t-row"><span class="t-note" style="min-width:150px">Dificuldade da IA</span><div class="seg" role="group" aria-label="Dificuldade">${Object.keys(DIFF).map(k=>`<button type="button" data-diff="${k}" aria-pressed="${TS.diff===k}">${DIFF[k].n}</button>`).join('')}</div><span class="t-note" id="diffNote">${DIFF[TS.diff].d}.</span></div>
+      <div class="t-row"><span class="t-note" style="min-width:150px">Luz e água</span><button class="btn" type="button" data-act="fx">${FX.on?'Ligadas':'Desligadas'} · trocar</button><span class="t-note">Iluminação, brilho na água e relevo sombreado pelo sol.</span></div>
+      <div class="t-row"><span class="t-note" style="min-width:150px">Dia e noite</span><button class="btn" type="button" data-act="cyc">${FX.cyc?'Ligado':'Desligado'} · trocar</button><span class="t-note">À noite as vilas e aldeias se acendem. Um dia dura 7 minutos.</span></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Animações no mapa</span><button class="btn" type="button" data-act="quality">${QUALITY.hi?'Completas':'Reduzidas'} · trocar</button><span class="t-note">A página recarrega ao trocar.</span></div>
     </div>
     <div class="t-row"><button class="btn" type="button" data-act="t-main">Voltar</button></div>`);
@@ -3564,6 +3726,8 @@ function showMenu(){
       <button class="btn" type="button" data-act="help">Como jogar</button>
       <button class="btn" type="button" data-act="tut">Tutorial passo a passo</button>
       <button class="btn" type="button" data-act="quality">Gráficos: ${QUALITY.hi?'alto (sombras)':'leve'}. Trocar</button>
+      <button class="btn" type="button" data-act="fx">Luz e efeitos de água: ${FX.on?'ligados':'desligados'}. Trocar</button>
+      <button class="btn" type="button" data-act="cyc" ${FX.on?'':'disabled'}>Dia e noite: ${FX.cyc?'ligado':'desligado (sempre dia)'}. Trocar</button>
       <button class="btn" type="button" data-act="t-home">Salvar e voltar ao menu inicial</button>
       <button class="btn" type="button" data-act="restart">Nova partida</button>
       <button class="btn primary" type="button" data-act="close">Voltar ao jogo</button>
@@ -3706,7 +3870,7 @@ document.addEventListener('click', e=>{
   if(b.dataset.pick){ const p=b.dataset.pick;
     if(p==='load'){ try{ const st=JSON.parse(localStorage.getItem(SAVE_KEY)); loadState(st); }catch(err){ S=null; showStart(); return; } closeModal(); hideTitle(); buildWorld(); focusHome(); syncAll(); if(S.queue.length) showQ(S.queue[0]); else if(S.over) showEnd(); return; }
     showLeaders(p); return; }
-  if(b.dataset.leader){ newGame(b.dataset.fac, Math.floor(Math.random()*1e9), b.dataset.leader); S.diff=TS.diff; closeModal(); hideTitle(); buildWorld(); focusHome(); syncAll(); save(); toast('1500: sua vez'); setTimeout(()=>tutStart(false),700); return; }
+  if(b.dataset.leader){ newGame(b.dataset.fac, Math.floor(Math.random()*1e9), b.dataset.leader); S.diff=TS.diff; closeModal(); hideTitle(); FX.phase=0.12; buildWorld(); focusHome(); syncAll(); save(); toast('1500: sua vez'); setTimeout(()=>tutStart(false),700); return; }
   if(b.dataset.ev!=null){ resolveEvent(b.dataset.ev); return; }
   if(b.dataset.dq!=null){ resolveQ(b.dataset.dq); return; }
   if(b.dataset.diff){ TS.diff=b.dataset.diff; try{ localStorage.setItem('tvc-diff',TS.diff); }catch(err){} document.querySelectorAll('[data-diff]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.diff===TS.diff))); const n=$('diffNote'); if(n) n.textContent=DIFF[TS.diff].d+'.'; if(MP.host && MP.lobby) mpLobbyAll(); return; }
@@ -3725,6 +3889,7 @@ document.addEventListener('click', e=>{
   if(a==='close'){ closeModal(); return; }
   if(a==='back'){ showNations(); return; }
   if(a==='help'){ showHelp(); return; }
+  if(a==='fx'||a==='cyc'){ if(a==='fx'){ fxSet('on',!FX.on); FX.guard=false; } else fxSet('cyc',!FX.cyc); if(S) showMenu(); else showOptions(); return; }
   if(a==='quality'){ QUALITY.hi=!QUALITY.hi; try{ localStorage.setItem('tvc-q', QUALITY.hi?'hi':'lo'); }catch(err){} save(); location.reload(); return; }
   if(!S) return;
   const P=S.player, u=selUnit();
