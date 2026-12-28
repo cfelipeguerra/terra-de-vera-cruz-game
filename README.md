@@ -11,7 +11,7 @@ Jogo de estratégia por turnos na história do Brasil, de 1500 a 1889, em pixel 
 - Eventos históricos de 1530 a 1889.
 - Diplomacia, estudos, maravilhas e personagens históricas.
 - Iluminação em WebGL: ciclo de dia e noite, vilas e aldeias acesas à noite, água com ondulação e brilhos, relevo sombreado pelo sol (dá para desligar no Menu).
-- Tutorial passo a passo na primeira partida (pode ser revisto em Menu → Tutorial passo a passo).
+- Guia em cada partida nova: pop-up com os primeiros passos, passo a passo opcional e dicas que aparecem na hora certa, sempre com "O que fazer" e "Como fazer". Tudo pode ser fechado ou desligado no Menu.
 - Interface compacta no celular, em pé ou deitado.
 - Multijogador com salas protegidas por senha (até 6 pessoas, uma vez de cada), com conexão direta entre os navegadores.
 
@@ -26,3 +26,7 @@ Os jogadores se encontram pelo servidor público do PeerJS. Algumas redes de emp
 ## História e fontes
 
 Eventos, líderes, maravilhas e personagens foram conferidos nas fontes listadas em **Créditos**, dentro do jogo. Números, bônus e posições iniciais são regras do jogo, não dados históricos. Os retratos dos líderes são interpretações em pixel art. Os estandartes dos povos indígenas são símbolos criados para o jogo.
+
+## Testes
+
+`node testes/guia.js ph por` percorre o guia e as dicas (`ph`, `ls` ou `pc`, e a nação). Precisa do Playwright.

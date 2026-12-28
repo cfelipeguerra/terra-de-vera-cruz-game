@@ -388,6 +388,22 @@ body{--f-menu:"Silkscreen", "Courier New", monospace}
 @keyframes tuta{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.tut-hl,.tut-arrow::before{animation:none}}
 
+/* v14: guia e dicas */
+.wh p{margin:0 0 6px!important;font-size:inherit!important;max-width:none!important}
+.wq{display:block;font-size:12px;font-weight:700;color:#a83018;line-height:1.3}
+.tut .wh{margin-top:6px}
+.tut-l{font:inherit;font-size:13px;background:none;border:0;padding:6px 0;color:#6a5034;text-decoration:underline;cursor:pointer}
+.ghead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.ghead .tut-x{width:36px;height:34px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px 20px;font-size:15px;line-height:1.4}
+.gcard{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start}
+.gcard h3{font-size:18px;margin-bottom:3px}
+.gpic{height:60px;display:grid;place-items:center}
+.gpic img{max-height:60px;height:60px;image-rendering:pixelated}
+.gpic .ic{width:38px;height:38px}
+.gchk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;cursor:pointer}
+.gchk input{width:18px;height:18px;accent-color:#c8321e;flex:none}
+
 /* v12: interface compacta em celulares (retrato e paisagem) */
 @media (max-width:759px), (max-height:520px){
   :root{--gut:max(8px, env(safe-area-inset-left,0px)); --gut-r:max(8px, env(safe-area-inset-right,0px))}
@@ -444,7 +460,13 @@ body{--f-menu:"Silkscreen", "Courier New", monospace}
   .tut{font-size:13.5px;padding:8px 10px}
   .tut-h b{font-size:15px}
   .tut p{margin:4px 0 6px}
-  .tut-r .btn{padding:5px 10px;font-size:13px}
+  .tut-r .btn{padding:7px 12px;font-size:13px}
+  .gcards{font-size:13.5px;gap:4px;line-height:1.3}
+  .gcard{grid-template-columns:40px 1fr;gap:8px}
+  .gcard h3{font-size:16px;margin:0}
+  .gcard .wh p{margin-bottom:2px!important}
+  .gpic{height:46px} .gpic img{height:46px}
+  .gpic .ic{width:30px;height:30px}
   .mpbar{font-size:12px;padding:3px 8px}
 }
 @media (max-width:759px){
@@ -759,6 +781,11 @@ function newGame(player, seed, leader){
   }
   for(const f of MAJORS){ const b=LB(f); if(b.gold) S.fac[f].gold+=b.gold; if(b.rf) S.fac[f].rf=1; (b.units||[]).forEach(ty=>spawn(f,ty,1)); }
   TRIBES.forEach(([p,gx,gy,pop])=>{ const t=freeTileNear(tileAtGeo(gx,gy),3); if(t!=null && !cityAt(t)) addCity('neu',t,p,pop,{people:p}); });
+  // colonos cercados pelas próprias tropas ficariam presos no primeiro turno: trocam de lugar com uma tropa da borda
+  const livres=t=>T[t].nb.filter(j=>T[j].land && !UNIT_AT.has(j) && !CITY_AT.has(j)).length;
+  S.units.filter(u=>UT[u.type].civ && !livres(u.t)).forEach(u=>{
+    const o=T[u.t].nb.map(j=>UNIT_AT.get(j)).filter(x=>x && x.f===u.f && !UT[x.type].civ && livres(x.t)).sort((x,y)=>livres(y.t)-livres(x.t))[0];
+    if(o){ const t=u.t; u.t=o.t; o.t=t; UNIT_AT.set(u.t,u); UNIT_AT.set(o.t,o); } });
   ensureState(); recalcTerritory(); updateVision();
   log('Abril de 1500: a frota de Pedro Álvares Cabral avista a costa e a chama de Terra de Vera Cruz.','news');
   log(`Você conduz os ${FAC[player].name}. ${FAC[player].trait}`);
@@ -3664,6 +3691,7 @@ function showOptions(){
   titlePanel(`<div class="p-h">Opções</div>
     <div class="list">
       <div class="t-row"><span class="t-note" style="min-width:150px">Dificuldade da IA</span><div class="seg" role="group" aria-label="Dificuldade">${Object.keys(DIFF).map(k=>`<button type="button" data-diff="${k}" aria-pressed="${TS.diff===k}">${DIFF[k].n}</button>`).join('')}</div><span class="t-note" id="diffNote">${DIFF[TS.diff].d}.</span></div>
+      <div class="t-row"><span class="t-note" style="min-width:150px">Guia e dicas</span><button class="btn" type="button" data-act="guia">${guiaOn()?'Ligados':'Desligados'} · trocar</button><span class="t-note">Mostra o que fazer e como fazer em cada partida nova.</span></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Luz e água</span><button class="btn" type="button" data-act="fx">${FX.on?'Ligadas':'Desligadas'} · trocar</button><span class="t-note">Iluminação, brilho na água e relevo sombreado pelo sol.</span></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Dia e noite</span><button class="btn" type="button" data-act="cyc">${FX.cyc?'Ligado':'Desligado'} · trocar</button><span class="t-note">À noite as vilas e aldeias se acendem. Um dia dura 7 minutos.</span></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Animações no mapa</span><button class="btn" type="button" data-act="quality">${QUALITY.hi?'Completas':'Reduzidas'} · trocar</button><span class="t-note">A página recarrega ao trocar.</span></div>
@@ -3724,7 +3752,8 @@ function showMenu(){
   showModal(`<h2>Menu</h2>
     <div class="acts">
       <button class="btn" type="button" data-act="help">Como jogar</button>
-      <button class="btn" type="button" data-act="tut">Tutorial passo a passo</button>
+      <button class="btn" type="button" data-act="tut">Guia passo a passo</button>
+      <button class="btn" type="button" data-act="guia">Guia e dicas em novas partidas: ${guiaOn()?'ligados':'desligados'}. Trocar</button>
       <button class="btn" type="button" data-act="quality">Gráficos: ${QUALITY.hi?'alto (sombras)':'leve'}. Trocar</button>
       <button class="btn" type="button" data-act="fx">Luz e efeitos de água: ${FX.on?'ligados':'desligados'}. Trocar</button>
       <button class="btn" type="button" data-act="cyc" ${FX.on?'':'disabled'}>Dia e noite: ${FX.cyc?'ligado':'desligado (sempre dia)'}. Trocar</button>
@@ -3870,7 +3899,7 @@ document.addEventListener('click', e=>{
   if(b.dataset.pick){ const p=b.dataset.pick;
     if(p==='load'){ try{ const st=JSON.parse(localStorage.getItem(SAVE_KEY)); loadState(st); }catch(err){ S=null; showStart(); return; } closeModal(); hideTitle(); buildWorld(); focusHome(); syncAll(); if(S.queue.length) showQ(S.queue[0]); else if(S.over) showEnd(); return; }
     showLeaders(p); return; }
-  if(b.dataset.leader){ newGame(b.dataset.fac, Math.floor(Math.random()*1e9), b.dataset.leader); S.diff=TS.diff; closeModal(); hideTitle(); FX.phase=0.12; buildWorld(); focusHome(); syncAll(); save(); toast('1500: sua vez'); setTimeout(()=>tutStart(false),700); return; }
+  if(b.dataset.leader){ newGame(b.dataset.fac, Math.floor(Math.random()*1e9), b.dataset.leader); S.diff=TS.diff; closeModal(); hideTitle(); FX.phase=0.12; buildWorld(); focusHome(); syncAll(); save(); toast('1500: sua vez'); guiaNew(); return; }
   if(b.dataset.ev!=null){ resolveEvent(b.dataset.ev); return; }
   if(b.dataset.dq!=null){ resolveQ(b.dataset.dq); return; }
   if(b.dataset.diff){ TS.diff=b.dataset.diff; try{ localStorage.setItem('tvc-diff',TS.diff); }catch(err){} document.querySelectorAll('[data-diff]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.diff===TS.diff))); const n=$('diffNote'); if(n) n.textContent=DIFF[TS.diff].d+'.'; if(MP.host && MP.lobby) mpLobbyAll(); return; }
@@ -3884,16 +3913,18 @@ document.addEventListener('click', e=>{
   if(a==='mp'){ showMpMenu(); return; }
   if(a==='t-main'){ showStart(); return; }
   if(a==='t-src'){ showSources(); return; }
-  if(a==='t-home'){ tutStop(false); if(S){ save(); BG=S; } S=null; clearSel(); if(G) updateHover(null); renderHUD(); showStart(); return; }
-  if(a==='restart'){ tutStop(false); clearSave(); if(S){ S.explored.fill(1); VIS.fill(1); syncAll(); BG=S; } S=null; clearSel(); if(G){ G.labels.forEach(l=>l.el.remove()); G.labels.clear(); updateHover(null); } $('sheet').hidden=true; showStart(); return; }
+  if(a==='t-home'){ tutStop(); if(S){ save(); BG=S; } S=null; clearSel(); if(G) updateHover(null); renderHUD(); showStart(); return; }
+  if(a==='restart'){ tutStop(); clearSave(); if(S){ S.explored.fill(1); VIS.fill(1); syncAll(); BG=S; } S=null; clearSel(); if(G){ G.labels.forEach(l=>l.el.remove()); G.labels.clear(); updateHover(null); } $('sheet').hidden=true; showStart(); return; }
   if(a==='close'){ closeModal(); return; }
   if(a==='back'){ showNations(); return; }
   if(a==='help'){ showHelp(); return; }
+  if(a==='guia'){ guiaSet(!guiaOn()); if(S) showMenu(); else showOptions(); return; }
   if(a==='fx'||a==='cyc'){ if(a==='fx'){ fxSet('on',!FX.on); FX.guard=false; } else fxSet('cyc',!FX.cyc); if(S) showMenu(); else showOptions(); return; }
   if(a==='quality'){ QUALITY.hi=!QUALITY.hi; try{ localStorage.setItem('tvc-q', QUALITY.hi?'hi':'lo'); }catch(err){} save(); location.reload(); return; }
   if(!S) return;
   const P=S.player, u=selUnit();
-  if(a==='tut'){ closeModal(); tutStart('menu'); return; }
+  if(a==='tut'){ closeModal(); tutStart(); return; }
+  if(a==='guia-go'||a==='guia-x'){ guiaIntroClose(a==='guia-go'); return; }
   if(a==='showend'){ showEnd(); return; }
   if(a==='desel'){ clearSel(); syncAll(); return; }
   if(a==='min'){ UI.sheetMin=!UI.sheetMin; renderSheet(); return; }
@@ -3929,88 +3960,176 @@ $('bImp').addEventListener('click',()=>{ if(S && !S.over) showEmpire(); });
 $('bMap').addEventListener('click',()=>{ if(S) toggleMini(); });
 
 /* =========================================================
-   TUTORIAL INICIAL (v12): guia passo a passo da primeira partida
+   GUIA DO JOGADOR (v14): pop-up de abertura, passo a passo e dicas na hora certa.
+   Cada quadro diz O QUE fazer e COMO fazer, e todos podem ser fechados.
    ========================================================= */
-const TUT={on:false, i:0, t0:0, turn0:0, timer:null, el:null, arrow:null, raf:0};
-function tutDone(){ try{ return localStorage.getItem('tvc-tut')==='done'; }catch(e){ return false; } }
-function tutMark(){ try{ localStorage.setItem('tvc-tut','done'); }catch(e){} }
+const TUT={on:false, i:0, off:0, turn0:0, snap:null, timer:null, el:null, arrow:null, raf:0, tip:null};
+function guiaOn(){ try{ return localStorage.getItem('tvc-guia')!=='0'; }catch(e){ return true; } }
+function guiaSet(v){ try{ localStorage.setItem('tvc-guia',v?'1':'0'); }catch(e){} if(S && !S.mp){ if(v) S.tips=S.tips||{seen:{},t:0}; else tipClose(); } }
 const tutEU = () => S && typeOf(S.player)==='eu';
 const tutVila = () => tutEU()?'vila':'aldeia';
 const tutSettler = () => S ? unitsOf(S.player).find(u=>UT[u.type].civ && !UT[u.type].miss) : null;
+// melhor casa para fundar quando não dá no lugar atual (os holandeses começam perto demais dos vizinhos)
+function tutSite(){ const u=tutSettler(); if(!u) return null; const key=S.seed+'|'+S.turn+'|'+u.t; if(TUT.siteK===key) return TUT.site;
+  let best=null, bl=99; const t0=u.t;
+  for(const j of tilesWithin(t0,6)){ if(j===t0 || !T[j].land || !S.explored[j] || unitAt(j)) continue; u.t=j; const no=canFound(u); u.t=t0; if(no) continue; const p=findPath(u,j,false); if(p && p.length<bl){ bl=p.length; best=j; } }
+  // nenhuma casa boa à vista: afasta-se das povoações conhecidas até descobrir uma
+  if(best==null){ const cs=S.cities.filter(c=>S.explored[c.t]), far=j=>Math.min(9,...cs.map(c=>hexDist(j,c.t))); let bd=far(t0);
+    for(const j of tilesWithin(t0,3)){ if(j===t0 || !T[j].land || !S.explored[j] || unitAt(j)) continue; const d=far(j); if(d<bd || (d===bd && best==null)) continue; const p=findPath(u,j,false); if(p && (d>bd || p.length<bl)){ bd=d; bl=p.length; best=j; } } }
+  TUT.siteK=key; TUT.site=best; return best; }
+const tutWalk = () => { const u=tutSettler(); if(!u || !canFound(u)) return ''; return u.path&&u.path.length ? 'indo' : u.mv>0 ? 'longe' : 'cansado'; };
+const tutHome = () => capitalOf(S.player)||citiesOf(S.player)[0];
+const tutPos = () => unitsOf(S.player).map(u=>u.id+':'+u.t+(u.path&&u.path.length?'r':'')).join();
 const TUT_STEPS=[
-  { k:'intro', title:'Bem-vindo, governante', btn:'Começar',
-    txt:()=>`Este guia rápido mostra o básico em poucos passos. Cada turno vale ${STEP} anos, de 1500 a 1889. Você pode pular a qualquer momento e rever depois em Menu → Tutorial.` },
-  { k:'cam', title:'O mapa', btn:'Próximo',
-    txt:()=>'Arraste o mapa com o dedo (ou o mouse) para olhar em volta. Use os botões − e + para afastar e aproximar. As nuvens cobrem as terras que você ainda não explorou.',
-    hl:'.bar [data-cam]' },
-  { k:'sel', title:'Seus colonos', skip:()=>citiesOf(S.player).length>0 || !tutSettler(),
-    txt:()=>`Toque em ${tutEU()?'seus <b>colonos</b>':'sua <b>família</b>'}, indicados pela seta no mapa. Eles fundam a primeira ${tutVila()}.`,
+  { k:'cam', title:'Olhe o mapa', btn:'Próximo', hl:'.bar [data-cam]',
+    what:()=>'Conheça a terra em volta da sua gente. As nuvens cobrem o que ainda não foi explorado.',
+    how:()=>'Arraste o mapa com o dedo ou o mouse. Os botões − e + afastam e aproximam.' },
+  { k:'sel', title:'Escolha quem vai fundar', skip:()=>citiesOf(S.player).length>0 || !tutSettler(),
+    enter:()=>{ const u=tutSettler(); if(u) camFocus(u.t); },
+    what:()=>`Selecione ${tutEU()?'seus <b>colonos</b>':'sua <b>família</b>'}. Só essa unidade funda ${tutVila()}s.`,
+    how:()=>'Toque na figura indicada pela seta amarela.',
     arrow:()=>{ const u=tutSettler(); return u?u.t:null; },
-    done:()=>{ const u=selUnit(); return u && u.f===S.player && UT[u.type].civ; } },
+    done:()=>{ const u=selUnit(); return tutWalk()==='indo' || (u && u.f===S.player && UT[u.type].civ); } },
   { k:'found', title:`Funde a primeira povoação`, skip:()=>citiesOf(S.player).length>0 || !tutSettler(),
-    txt:()=>`Toque em <b>Fundar ${tutVila()}</b> no painel. Se o botão estiver apagado, toque numa casa verde para mover a unidade e tente de novo no próximo turno.`,
-    hl:'[data-act=found]', done:()=>citiesOf(S.player).length>0,
-    back:()=>{ const u=selUnit(); return !(u && u.f===S.player && UT[u.type].civ); } },
-  { k:'build', title:'Produção', btn:'Próximo', skip:()=>!citiesOf(S.player).length,
-    txt:()=>{ const c=capitalOf(S.player)||citiesOf(S.player)[0]; return `${esc(c.name)} já está produzindo <b>${esc(c.build?itemName(c.build):'nada')}</b>. No painel da ${tutVila()}, toque em outra unidade ou construção para trocar. Comida faz a população crescer; produção forma unidades e construções.`; },
-    hl:'#sheet', enter:()=>{ const c=capitalOf(S.player)||citiesOf(S.player)[0]; if(c && UI.selC!==c.id) selectCity(c.id); } },
-  { k:'res', title:'Recursos e estudos', skip:()=>!Object.keys(TECH).some(k=>techAvail(S.player,k)) && !S.fac[S.player].res,
-    txt:()=>'A faixa do alto mostra ouro, prestígio, estudos, habitantes e pontos. Toque em <b>escolher estudo</b> (o ícone de livro) e escolha uma técnica para pesquisar.',
-    hl:'#res [data-tab=tech]', done:()=>!!S.fac[S.player].res },
-  { k:'move', title:'Mova suas unidades', btn:'Próximo',
-    txt:()=>'Toque em <b>Próxima</b> para ir à unidade que espera ordens. Depois toque numa casa verde para mover, ou mais longe para traçar uma rota. Casas vermelhas são alvos de ataque.',
-    hl:'#bNext' },
-  { k:'end', title:'Encerre o turno',
-    txt:()=>`Quando terminar, toque em <b>Encerrar turno</b>. As outras nações jogam e o tempo avança ${STEP} anos. Às vezes surge um acontecimento histórico com escolhas.`,
-    hl:'#bEnd', done:()=>S.turn>TUT.turn0 },
-  { k:'tools', title:'Os botões do topo', btn:'Próximo',
-    txt:()=>'<b>Mapa</b> mostra o minimapa. <b>Diplomacia</b> abre tréguas, comércio e alianças. <b>Império</b> reúne estudos, maravilhas e personagens históricas. <b>Crônica</b> guarda o que aconteceu. <b>Menu</b> tem as regras completas.',
-    hl:'.tools .btn' },
-  { k:'fim', title:'Pronto!', btn:'Jogar',
-    txt:()=>'Vence quem controlar 60% das povoações, eliminar as outras nações ou tiver mais pontos em 1889. Funde novas povoações com colonos, explore e negocie. Boa partida!' },
+    state:tutWalk, enter:()=>{ const j=tutWalk()==='longe'?tutSite():null; if(j!=null) camFocus(j); },
+    hl:()=>({'':'[data-act=found]', longe:'', indo:'#bEnd', cansado:'#bEnd'})[tutWalk()],
+    what:()=>({'':`Crie sua primeira ${tutVila()}. É ela que gera comida, produção e ouro.`,
+      longe:`Aqui é perto demais de outra povoação: são precisas pelo menos 3 casas de distância. Leve a unidade para mais longe.`,
+      indo:'Sua gente está a caminho de um bom lugar.', cansado:'A unidade já andou tudo o que podia neste turno.'})[tutWalk()],
+    how:()=>({'':`Toque em <b>Fundar ${tutVila()}</b> no painel.`,
+      longe:tutSite()!=null?'Toque na casa indicada pela seta amarela. A unidade segue a rota sozinha.':'Toque numa casa verde longe das outras povoações.',
+      indo:'Toque em <b>Encerrar turno</b> até ela chegar.', cansado:'Toque em <b>Encerrar turno</b> e continue a viagem no próximo.'})[tutWalk()],
+    arrow:()=>tutWalk()==='longe'?tutSite():null,
+    done:()=>citiesOf(S.player).length>0,
+    back:()=>{ const u=selUnit(), w=tutWalk(); return w!=='indo' && w!=='cansado' && !(u && u.f===S.player && UT[u.type].civ); } },
+  { k:'build', title:'Escolha o que produzir', btn:'Próximo', skip:()=>!citiesOf(S.player).length, hl:'#sheet',
+    enter:()=>{ const c=tutHome(); TUT.snap=c&&c.build; if(c && UI.selC!==c.id) selectCity(c.id); },
+    done:()=>{ const c=tutHome(); return c && c.build && c.build!==TUT.snap; },
+    what:()=>{ const c=tutHome(); return `Diga o que ${esc(c.name)} vai fazer. Agora: <b>${c.build?esc(itemName(c.build)):'nada'}</b>.`; },
+    how:()=>'Role o painel e toque numa unidade ou construção. O número ao lado mostra em quantos turnos fica pronta.' },
+  { k:'res', title:'Comece um estudo', skip:()=>!!S.fac[S.player].res || !Object.keys(TECH).some(k=>techAvail(S.player,k)), hl:'#res [data-tab=tech]',
+    what:()=>'Estudos dão vantagens para a nação inteira.',
+    how:()=>'Toque em <b>escolher estudo</b>, na faixa azul do alto, escolha um e feche a janela.',
+    done:()=>!!S.fac[S.player].res },
+  { k:'move', title:'Explore com suas unidades', btn:'Próximo', hl:'#bNext',
+    enter:()=>{ TUT.snap=tutPos(); }, done:()=>tutPos()!==TUT.snap,
+    what:()=>'Mande as outras unidades abrir o mapa.',
+    how:()=>'Toque em <b>Próxima</b> e depois numa casa verde. Toque mais longe para traçar uma rota de vários turnos.' },
+  { k:'end', title:'Encerre o turno', hl:'#bEnd', enter:()=>{ TUT.turn0=S.turn; },
+    what:()=>`Passe a vez. O tempo avança ${STEP} anos e tudo que está em produção anda.`,
+    how:()=>'Toque em <b>Encerrar turno</b>. Se surgir um acontecimento histórico, leia e escolha uma resposta.',
+    done:()=>S.turn>TUT.turn0 },
+  { k:'fim', title:'Agora é com você', btn:'Jogar', hl:'.tools .btn',
+    what:()=>'Cresça até 1889. Vence quem tiver mais pontos, controlar 60% das povoações (pelo menos 10) ou eliminar as outras nações.',
+    how:()=>'Use os botões do alto: Diplomacia para tréguas e alianças, Império para estudos e maravilhas. Novas dicas aparecem quando forem úteis.' },
 ];
+// Dicas que aparecem uma vez por partida, só quando a situação acontece
+const tipFoe = () => { const P=S.player; for(const c of citiesOf(P)) for(const j of tilesWithin(c.t,2)){ const u=unitAt(j); if(u && VIS[j] && u.f!==P && u.f!=='neu' && !UT[u.type].civ && !truce(P,u.f)) return {u,c}; } return null; };
+const tipTribe = () => { const P=S.player; if(!unitsOf(P).some(u=>!UT[u.type].civ)) return null; const h=homeTile(P); return S.cities.filter(c=>c.f==='neu' && VIS[c.t] && hexDist(c.t,h)<=6).sort((a,b)=>hexDist(a.t,h)-hexDist(b.t,h))[0]; };
+const tipGrow = () => { const P=S.player, k=tutEU()?'colono':'familia', cs=citiesOf(P); return S.turn>=3 && cs.length<4 && !tutSettler() && !cs.some(c=>c.build===k) ? cs.find(c=>c.pop>=2) : null; };
+const TIPS=[
+  { k:'atk', title:'Alvo ao alcance', now:1, when:()=>selUnit() && UI.atk && UI.atk.length,
+    what:()=>'Esta unidade pode atacar as casas vermelhas.',
+    how:()=>'Toque na casa vermelha para ver o dano estimado. O ataque só acontece se você confirmar no painel.' },
+  { k:'foe', title:'Inimigo perto', when:tipFoe, go:x=>selectCity(x.c.id), gob:'Ver povoação',
+    what:x=>`Tropas de ${esc(facName(x.u.f))} estão perto de ${esc(x.c.name)}. Proteja a povoação.`,
+    how:()=>'Leve uma tropa até ela e toque em <b>Fortificar</b> (+25% de defesa). Você também pode propor trégua em Diplomacia.' },
+  { k:'idle', title:'Povoação parada', when:()=>citiesOf(S.player).find(c=>!c.build), go:x=>selectCity(x.id), gob:'Escolher agora',
+    what:x=>`${esc(x.name)} não está produzindo nada.`,
+    how:()=>'Abra a povoação e toque numa unidade ou construção da lista.' },
+  { k:'gold', title:'O ouro vai acabar', when:()=>{ const n=income(S.player).net; return n<0 && S.fac[S.player].gold<-n*4 && tutHome(); }, go:x=>selectCity(x.id), gob:'Abrir povoação',
+    what:()=>'Você gasta mais do que ganha. Sem ouro, uma tropa se dispersa a cada turno.',
+    how:()=>'Na lista de produção, escolha <b>Comércio</b> por alguns turnos. Acordos de comércio em Diplomacia também ajudam.' },
+  { k:'sci', title:'Nenhum estudo em andamento', when:()=>S.turn>1 && !S.fac[S.player].res && Object.keys(TECH).some(k=>techAvail(S.player,k)), go:()=>showEmpire('tech'), gob:'Ver estudos',
+    what:()=>'Seu povo está juntando saber sem usar.',
+    how:()=>'Abra Império, aba de estudos, e escolha o próximo.' },
+  { k:'met', title:'Você encontrou outra nação', when:()=>MAJORS.find(f=>f!==S.player && S.met[f] && alive(f) && !truce(S.player,f)), go:()=>showDiplo(), gob:'Abrir Diplomacia',
+    what:x=>`${esc(facName(x))} e você ainda estão em guerra. Uma trégua dá tempo para crescer.`,
+    how:()=>'Em Diplomacia, toque em <b>Propor trégua</b>. Custa 20 de ouro, e o botão mostra a chance de aceitarem.' },
+  { k:'tribe', title:'Povo independente por perto', when:tipTribe, go:x=>{ clearSel(); syncAll(); camFocus(x.t); }, gob:'Mostrar no mapa',
+    what:x=>`A aldeia ${esc(x.people)} pode se aliar a você.`,
+    how:()=>`Leve uma tropa até uma casa vizinha e toque em <b>Negociar</b>. Custa ${NEG_COST(S.player)} de ouro, e o botão mostra a chance.` },
+  { k:'grow', title:'Hora de crescer', when:tipGrow, go:x=>selectCity(x.id), gob:'Abrir povoação',
+    what:x=>`${esc(x.name)} já tem gente para fundar outra ${tutVila()}.`,
+    how:()=>`Produza <b>${tutEU()?'Colonos':'Família'}</b> (gasta 1 de população) e funde a pelo menos 3 casas das outras povoações.` },
+  { k:'hurt', title:'Tropa ferida', when:()=>unitsOf(S.player).find(u=>!UT[u.type].civ && u.hp<60), go:x=>{ selectUnit(x); camFocus(x.t); }, gob:'Ver tropa',
+    what:x=>`${esc(UT[x.type].n)} com ${Math.round(x.hp)}% de vida. Ferida, ela corre mais risco.`,
+    how:()=>'Deixe a tropa parada para recuperar vida. Dentro de uma povoação sua ela se recupera mais rápido.' },
+];
+const guiaWH=(w,h)=>`<div class="wh"><span class="wq">O que fazer</span><p>${w}</p><span class="wq">Como fazer</span><p>${h}</p></div>`;
+function guiaIntro(){
+  tutInit();
+  const eu=tutEU(), v=tutVila(), P=S.player, spr=t=>`<img src="${unitSprite(t,P,0).toDataURL()}" alt="">`, has=citiesOf(P).length>0;
+  const card=(pic,t,w,h)=>`<div class="gcard"><div class="gpic" aria-hidden="true">${pic}</div><div><h3>${t}</h3>${guiaWH(w,h)}</div></div>`;
+  showModal(`<div class="ghead"><h2>Seus primeiros passos</h2><button class="tut-x" type="button" data-act="guia-x" aria-label="Fechar">✕</button></div>
+    <div class="gcards">
+    ${has?card(spr(eu?'colono':'familia'),`1. Cresça`,`Sua nação já tem ${citiesOf(P).length===1?'uma '+v:citiesOf(P).length+' '+v+'s'}. Funde outras.`,`Produza ${eu?'Colonos':'Família'} e toque em Fundar ${v} num lugar livre.`)
+         :card(spr(eu?'colono':'familia'),`1. Funde uma ${v}`,tutWalk()?'Crie sua primeira povoação nos próximos turnos.':'Crie sua primeira povoação já neste turno.',tutWalk()?`Leve ${eu?'os colonos':'a família'} a pelo menos 3 casas das outras povoações e toque em Fundar ${v}.`:`Toque ${eu?'nos colonos':'na família'} e em Fundar ${v}.`)}
+    ${card(IC.prod,'2. Produza','Forme unidades e construções.',`Toque na ${v} e escolha um item da lista.`)}
+    ${card(spr(eu?'bandeira':'batedor'),'3. Explore','Ache boas terras, povos e vizinhos.','Toque numa unidade e depois numa casa verde.')}
+    ${card(IC.sci,'4. Passe o turno',`Avance o tempo: cada turno vale ${STEP} anos.`,'Escolha um estudo no alto e toque em Encerrar turno.')}
+    </div>
+    <div class="row"><button class="btn primary" type="button" data-act="guia-go">Me mostre passo a passo</button><button class="btn" type="button" data-act="guia-x">Fechar e jogar</button></div>
+    <label class="gchk"><input type="checkbox" id="guiaOff"> Não mostrar guia nem dicas nas próximas partidas</label>`, true);
+}
+function guiaIntroClose(go){ const off=$('guiaOff'); if(off && off.checked) guiaSet(false); closeModal(); if(go) tutStart(); }
+function guiaNew(){ if(!S || S.mp || !guiaOn()) return; S.tips={seen:{},t:0}; save(); guiaIntro(); }
 function tutInit(){
   if(TUT.el) return;
-  const d=document.createElement('div'); d.className='box tut'; d.id='tut'; d.hidden=true; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite'); d.setAttribute('aria-label','Tutorial');
+  const d=document.createElement('div'); d.className='box tut'; d.id='tut'; d.hidden=true; d.setAttribute('role','status'); d.setAttribute('aria-label','Guia do jogador');
   document.body.appendChild(d); TUT.el=d;
   const a=document.createElement('div'); a.className='tut-arrow'; a.hidden=true; a.setAttribute('aria-hidden','true'); document.body.appendChild(a); TUT.arrow=a;
-  d.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation();
-    if(b.dataset.tut==='next') tutGo(TUT.i+1); else if(b.dataset.tut==='skip') tutStop(true); else if(b.dataset.tut==='min'){ TUT.min=!TUT.min; tutRender(); } });
+  d.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); const k=b.dataset.tut;
+    if(k==='next') tutGo(TUT.i+1); else if(k==='x') guiaClose();
+    else if(k==='go'){ const t=TUT.tip, x=t&&t.when(); tipClose(); if(x) t.go(x); }
+    else if(k==='off'){ guiaSet(false); toast('Dicas desligadas. Dá para religar no Menu.'); } });
 }
-function tutStart(force){
-  if(!S || S.over) return; tutInit();
-  if(!force && (tutDone() || S.mp)) return;
-  TUT.on=true; TUT.min=false; tutGo(force==='menu' && S.turn>1 ? 1 : 0);
-  clearInterval(TUT.timer); TUT.timer=setInterval(tutTick,250);
+function guiaClose(){ if(TUT.on) tutStop(); else tipClose(); }
+function tutStart(){
+  if(!S || S.over) return; tutInit(); tipClose();
+  TUT.on=true; TUT.off=citiesOf(S.player).length>0 || !tutSettler() ? 2 : 0; tutGo(0);
   cancelAnimationFrame(TUT.raf); const fr=()=>{ TUT.raf=requestAnimationFrame(fr); tutArrow(); }; fr();
 }
-function tutStop(mark){ TUT.on=false; clearInterval(TUT.timer); cancelAnimationFrame(TUT.raf); if(mark) tutMark(); if(TUT.el) TUT.el.hidden=true; if(TUT.arrow) TUT.arrow.hidden=true; tutClearHL(); }
+function tutStop(){ TUT.on=false; TUT.tip=null; cancelAnimationFrame(TUT.raf); if(TUT.el) TUT.el.hidden=true; if(TUT.arrow) TUT.arrow.hidden=true; tutClearHL(); }
 function tutGo(i){
   while(i<TUT_STEPS.length && TUT_STEPS[i].skip && TUT_STEPS[i].skip()) i++;
-  if(i>=TUT_STEPS.length){ tutStop(true); return; }
-  TUT.i=i; TUT.t0=Date.now(); TUT.turn0=S.turn; TUT.min=false; const st=TUT_STEPS[i];
+  if(i>=TUT_STEPS.length){ tutStop(); if(S.tips) S.tips.t=S.turn; return; }
+  TUT.i=i; const st=TUT_STEPS[i]; if(st.k==='cam') TUT.snap=[CAM.tx,CAM.tz,CAM.z].join();
   if(st.enter) st.enter();
   tutRender();
 }
 function tutRender(){
-  const st=TUT_STEPS[TUT.i], n=TUT_STEPS.length, el=TUT.el; if(!st||!el) return;
-  el.innerHTML=`<div class="tut-h"><span class="tut-n">${TUT.i+1}/${n}</span><b>${st.title}</b><button class="tut-x" type="button" data-tut="min" aria-label="${TUT.min?'Abrir':'Recolher'} o tutorial">${TUT.min?'▾':'▴'}</button></div>`+
-    (TUT.min?'':`<p>${st.txt()}</p><div class="tut-r"><button class="btn" type="button" data-tut="skip">${TUT.i===n-1?'Fechar':'Pular tutorial'}</button>${st.btn?`<button class="btn primary" type="button" data-tut="next">${st.btn}</button>`:'<span class="tut-w">Faça a ação para continuar</span>'}</div>`);
+  const st=TUT_STEPS[TUT.i]; TUT.st=st.state?st.state():null; const n=TUT_STEPS.length-TUT.off, no=TUT.i<1?1:TUT.i+1-TUT.off;
+  TUT.el.innerHTML=`<div class="tut-h"><span class="tut-n">${no}/${n}</span><b>${st.title}</b><button class="tut-x" type="button" data-tut="x" aria-label="Fechar o guia">✕</button></div>${guiaWH(st.what(),st.how())}
+    <div class="tut-r">${st.done?'<span class="tut-w">Avança sozinho quando você fizer</span>':'<span></span>'}${st.btn?`<button class="btn primary" type="button" data-tut="next">${st.btn}</button>`:''}</div>`;
   tutTick();
 }
+function tipShow(t,x){
+  tutInit(); TUT.tip=t; S.tips.seen[t.k]=1; S.tips.t=S.turn; save();
+  TUT.el.innerHTML=`<div class="tut-h"><span class="tut-n">Dica</span><b>${t.title}</b><button class="tut-x" type="button" data-tut="x" aria-label="Fechar a dica">✕</button></div>${guiaWH(t.what(x),t.how(x))}
+    <div class="tut-r"><button class="tut-l" type="button" data-tut="off">Desligar dicas</button>${t.go?`<button class="btn primary" type="button" data-tut="go">${t.gob}</button>`:''}</div>`;
+}
+function tipClose(){ if(TUT.tip){ TUT.tip=null; if(TUT.el) TUT.el.hidden=true; } }
 function tutClearHL(){ document.querySelectorAll('.tut-hl').forEach(x=>x.classList.remove('tut-hl')); }
 function tutTick(){
-  if(!TUT.on) return;
-  if(!S || S.over || document.body.classList.contains('menu')){ tutStop(false); return; }
-  const st=TUT_STEPS[TUT.i]; if(!st) return;
-  if(st.done && st.done()){ tutGo(TUT.i+1); return; }
-  if(st.back && st.back() && TUT.i>0){ tutGo(TUT.i-1); return; }
-  const modal=!$('modal').hidden, mp=S.mp && S.mp.active!==S.player;
-  TUT.el.hidden = modal || mp;
-  // posição: logo abaixo do cabeçalho
+  if(!S || S.over || document.body.classList.contains('menu')){ if(TUT.on || TUT.tip) tutStop(); return; }
+  const modal=!$('modal').hidden, st=TUT.on?TUT_STEPS[TUT.i]:null;
+  if(st){
+    if(st.done && st.done()){ tutGo(TUT.i+1); return; }
+    if(st.back && st.back() && TUT.i>0){ tutGo(TUT.i-1); return; }
+    if(st.state && st.state()!==TUT.st){ if(st.enter) st.enter(); tutRender(); return; }
+  } else if(!modal){
+    if(TUT.tip && !TUT.tip.when()) tipClose();
+    if(!TUT.tip && S.tips && !S.mp && guiaOn()) for(const t of TIPS){ if(S.tips.seen[t.k] || (!t.now && S.tips.t===S.turn)) continue; const x=t.when(); if(x){ tipShow(t,x); break; } }
+  }
+  if(!TUT.el) return;
+  TUT.el.hidden = modal || !(st||TUT.tip) || !!(S.mp && S.mp.active!==S.player);
   const hd=document.querySelector('.top'), r=hd&&hd.getBoundingClientRect(); TUT.el.style.top=Math.round((r?r.bottom:0)+8)+'px';
-  tutClearHL(); if(st.hl && !modal) document.querySelectorAll(st.hl).forEach(x=>x.classList.add('tut-hl'));
+  tutClearHL(); const hl=st && (typeof st.hl==='function'?st.hl():st.hl); if(hl && !modal) document.querySelectorAll(hl).forEach(x=>x.classList.add('tut-hl'));
 }
+setInterval(tutTick,300);
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if($('guiaOff')) guiaIntroClose(false); else if($('modal').hidden) guiaClose(); });
+document.addEventListener('click',e=>{ if(e.target.id==='modal' && $('guiaOff')) guiaIntroClose(false); });
 function tutArrow(){
   const a=TUT.arrow; if(!a) return; const st=TUT_STEPS[TUT.i];
   const ti = TUT.on && st && st.arrow && $('modal').hidden && G && G.v ? st.arrow() : null;
