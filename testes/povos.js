@@ -1,0 +1,11 @@
+// Posições e textos dos povos independentes. Uso: node testes/povos.js [pasta das fotos]
+const { chromium } = require(process.env.PW||'playwright'); const path=require('path'), OUT=process.argv[2]||'.';
+(async()=>{ const b=await chromium.launch(), p=await b.newPage({viewport:{width:390,height:844}}); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); await p.route(/fonts\./,r=>r.abort());
+  await p.goto('file://'+path.resolve(__dirname,'../index.html')); await p.waitForTimeout(800); const ok=(x,m)=>{ console.log(x?'ok   ':'FALHA',m); if(!x) process.exitCode=1; };
+  const r=await p.evaluate(()=>{ const o={}; for(const z of ['classico','grande']){ TS.size=z; const e=[]; let min=99,blk=0; const list=z==='grande'?[...TRIBES,...TRIBES_X]:TRIBES;
+    for(const f of MAJORS) for(let i=0;i<5;i++){ newGame(f,i*991+7,LEADERS[f][0].k); const u=tutSettler(); if(u&&canFound(u)) blk++; for(const [n,x,y] of list){ const c=S.cities.find(c=>c.people===n); if(!c){ e.push(n+' ausente'); continue; } if(!T[c.t].land) e.push(n+' no mar'); if(hyp(T[c.t].gx-x,T[c.t].gy-y)>(z==='grande'?20:28)) e.push(n+' deslocado'); } for(const a of S.cities) for(const c of S.cities) if(a.id<c.id) min=Math.min(min,hexDist(a.t,c.t)); }
+    o[z]={e:[...new Set(e)],min,blk}; } o.txt=[...TRIBES,...TRIBES_X].every(t=>POVOS[t[0]]) && Object.keys(POVOS).length===24; return o; });
+  console.log(JSON.stringify(r)); ok(!r.classico.e.length&&!r.grande.e.length,'todos em terra e perto da posição'); ok(r.txt,'24 povos com texto'); ok(r.grande.blk===0,'dá para fundar no início (mapa grande)');
+  await p.evaluate(()=>{ TS.size='grande'; newGame('por',7,'manuel'); S.diff='normal'; closeModal(); hideTitle(); buildWorld(); S.explored.fill(1); syncAll(); selectCity(S.cities.find(c=>c.people==='Aimoré').id); }); await p.waitForTimeout(1500); await p.screenshot({path:OUT+'/p-painel.png'}); ok(await p.isVisible('.povo a'),'aldeia mostra o resumo e a fonte');
+  await p.evaluate(()=>{ closeModal(); showPovos(); }); await p.waitForTimeout(400); await p.screenshot({path:OUT+'/p-lista.png'}); ok(await p.evaluate(()=>document.querySelectorAll('.titem .povo a').length===24),'lista com 24 fontes');
+  ok(!errs.length,'sem erros '+errs.slice(0,3).join(' | ')); await b.close(); })();

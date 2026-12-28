@@ -388,6 +388,10 @@ body{--f-menu:"Silkscreen", "Courier New", monospace}
 @keyframes tuta{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.tut-hl,.tut-arrow::before{animation:none}}
 
+/* v17: povos */
+.povo{font-size:14px;line-height:1.4;margin:6px 0}
+.povo b{display:block}.povo p{margin:2px 0 4px}.povo span{font-size:12.5px;opacity:.85}
+
 /* v16: ilustrações dos estudos */
 .timg{display:block;width:calc(100% + 20px);margin:-10px -10px 4px;aspect-ratio:96/54;object-fit:cover;image-rendering:pixelated;border-bottom:2px solid var(--frame);border-radius:5px 5px 0 0;background:#d8c8a0}
 .titem.known .timg{border-color:var(--good)}
@@ -664,9 +668,39 @@ const STARTS = {
   pot:{cities:[['Acajutibiró',358,150],['Jaguaribe',322,124],['Copaoba',348,166]]},
   gua:{cities:[['Tayaoba',182,300],['Itapúa',114,318],['Tape',190,372]]},
 };
-const TRIBES = [['Omágua',86,140,3],['Tapajó',205,94,2],['Cariri',288,166,2],['Caiapó',222,202,2],['Guaicuru',128,214,3],['Bororo',176,242,2],['Aimoré',262,256,2],['Goitacá',322,276,2],['Tupiniquim',240,330,3],['Charrua',170,398,2],['Tremembé',300,104,2]];
-// só no mapa grande (posições aproximadas)
-const TRIBES_X = [['Manao',116,92,2],['Mura',132,132,2],['Munduruku',172,140,2],['Juruna',206,124,2],['Karajá',206,176,2],['Timbira',254,140,2],['Paresi',108,184,2],['Payaguá',108,256,2],['Kaingang',204,336,2],['Carijó',226,358,2],['Toba',84,290,2],['Abipón',56,336,2],['Querandí',72,424,2]];
+// Posições aproximadas, calibradas por cidades atuais (Santarém, Cuiabá, Goiás, São Paulo, Buenos Aires)
+const TRIBES = [['Omágua',44,134,3],['Tapajó',166,106,2],['Cariri',308,160,2],['Caiapó',214,244,2],['Guaicuru',134,280,3],['Bororo',168,236,2],['Aimoré',294,254,2],['Goitacá',308,290,2],['Tupiniquim',244,322,3],['Charrua',164,404,2],['Tremembé',300,104,2]];
+// só no mapa grande
+const TRIBES_X = [['Manao',84,86,2],['Mura',114,126,2],['Munduruku',140,146,2],['Juruna',194,116,2],['Karajá',206,186,2],['Timbira',254,140,2],['Paresi',120,206,2],['Payaguá',110,252,2],['Kaingang',200,334,2],['Carijó',226,358,2],['Toba',82,310,2],['Abipón',88,364,2],['Querandí',78,424,2]];
+// Povos independentes: região e resumo conferidos em fontes; a posição no mapa é aproximada e a população é regra do jogo.
+const PIB='https://pib.socioambiental.org/pt/Povo:';
+const POVOS = {
+'Omágua':{r:'Alto Amazonas e Solimões', t:'Também chamados Cambeba ou Kambeba. No século XVII, ocupavam cerca de 700 km do rio, de Fonte Boa (AM) até o atual Peru. Vivem hoje no Solimões e no baixo Rio Negro.', s:['Instituto Socioambiental',PIB+'Kambeba']},
+'Tapajó':{r:'Foz do rio Tapajós, atual Santarém (PA)', t:'Viviam no encontro do Tapajós com o Amazonas. A cerâmica de Santarém, ligada a eles, está entre as mais elaboradas da Amazônia antiga. Pesquisadores ainda debatem como se organizavam politicamente.', s:['Revista Amazônica, UFPA','https://periodicos.ufpa.br/index.php/amazonica/article/download/8726/7531']},
+'Cariri':{r:'Sertão do Nordeste', t:'Nome dado a vários grupos do sertão, também escrito Kariri. Parte deles foi aldeada por capuchinhos franceses nas ilhas do São Francisco. Entre 1651 e 1720, o sertão viveu os conflitos chamados pelos colonos de Guerra dos Bárbaros.', s:['Revista Tempo, SciELO','https://www.scielo.br/j/tem/a/mxP65FjW7mY5SGRDptjmN6f/?lang=en']},
+'Caiapó':{r:'Sul de Goiás e Triângulo Mineiro', t:'São os Caiapó do Sul dos documentos coloniais. No século XVIII, ocupavam uma vasta área do Brasil central e enfrentaram os colonizadores nos caminhos de Goiás e de Cuiabá. O Instituto Socioambiental os identifica com os antepassados dos atuais Panará.', s:['Instituto Socioambiental',PIB+'Panará']},
+'Guaicuru':{r:'Rio Paraguai e Chaco', t:'Os Mbayá-Guaicuru ficaram conhecidos como cavaleiros. Fizeram acordos com os espanhóis, em 1779, e com os portugueses, em 1791. Os Kadiwéu, de Mato Grosso do Sul, descendem deles.', s:['Instituto Socioambiental',PIB+'Kadiwéu']},
+'Bororo':{r:'Atual Mato Grosso', t:'Chamam a si mesmos Boe. Seu território se estendia por partes de Mato Grosso, Mato Grosso do Sul e Goiás. As terras demarcadas hoje são cerca de 300 vezes menores que o território tradicional.', s:['Instituto Socioambiental',PIB+'Boe (Bororo)']},
+'Aimoré':{r:'Entre o sul da Bahia e o rio Doce', t:'Aimoré é um nome dado pelos Tupi; no fim do século XVIII, os portugueses passaram a usar Botocudo. Em 1808, três cartas régias autorizaram a guerra contra eles. Os Krenak são seus descendentes.', s:['Instituto Socioambiental',PIB+'Krenak']},
+'Goitacá':{r:'Norte do atual estado do Rio de Janeiro', t:'No século XVI, ocupavam o litoral entre Macaé e o rio Paraíba do Sul. Seus ataques contribuíram para o abandono da capitania de São Tomé, de Pero de Góis. Campos dos Goytacazes guarda o nome.', s:['Wikipédia','https://en.wikipedia.org/wiki/Goitac%C3%A1']},
+'Tupiniquim':{r:'Planalto de Piratininga e litoral paulista', t:'Tibiriçá, líder tupiniquim do planalto, aliou-se aos portugueses e defendeu Piratininga no ataque de 1562. Seu irmão Piquerobi escolheu resistir. Outros Tupiniquim viviam na Bahia e no Espírito Santo.', s:['John Monteiro, Cambridge','https://www.cambridge.org/core/services/aop-cambridge-core/content/view/82FD65E00BE21FE1DB47244BF742530F/9781107114678c1_7-47.pdf/transformation_of_indigenous_sao_paulo_in_the_sixteenth_century.pdf']},
+'Charrua':{r:'Atual Uruguai e arredores', t:'Viviam na Banda Oriental, em partes do atual nordeste argentino e no sul do Rio Grande do Sul. Em 11 de abril de 1831, o exército uruguaio os atacou em Salsipuedes. Há comunidades charruas até hoje.', s:['Wikipédia','https://en.wikipedia.org/wiki/Charr%C3%BAa']},
+'Tremembé':{r:'Litoral do Pará ao Ceará', t:'Ocupavam uma longa faixa do litoral norte. Com a colonização, foram reunidos em missões como Tutóia, no Maranhão, e Aracati-mirim, no Ceará, chamada de Almofala a partir de 1766. Vivem hoje sobretudo no Ceará.', s:['Instituto Socioambiental',PIB+'Tremembé']},
+'Manao':{r:'Médio rio Negro', t:'Entre 1723 e 1728, enfrentaram as tropas portuguesas que buscavam cativos no rio Negro. Ajuricaba foi seu líder mais conhecido; a história de que se lançou ao rio, já preso, é contestada. A cidade de Manaus leva o nome do povo.', s:['Décio Guzmán, UFPA','https://repositorio.ufpa.br/bitstream/2011/9809/7/Dissertacao_HistoriasBrancosMemoria.pdf']},
+'Mura':{r:'Baixo rio Madeira', t:'Navegantes que conheciam cada canal do Madeira e passavam as cheias embarcados. Foram tratados como inimigos pela Coroa durante o século XVIII. Os primeiros aldeamentos de Mura datam de 1784. Muitos vivem hoje na região de Autazes (AM).', s:['Instituto Socioambiental',PIB+'Mura']},
+'Munduruku':{r:'Rio Tapajós', t:'O primeiro registro escrito é de 1768, quando foram vistos no rio Maués. Desde o fim do século XVIII, dominaram o vale do Tapajós, período em que também fizeram acordos com as autoridades coloniais.', s:['Instituto Socioambiental',PIB+'Munduruku']},
+'Juruna':{r:'Baixo e médio rio Xingu', t:'Chamam a si mesmos Yudjá. São canoeiros e antigos habitantes das ilhas do Xingu. Seu território foi invadido no século XVII, depois da fundação de Belém. Hoje, vivem em dois grupos distantes, no médio e no alto Xingu.', s:['Instituto Socioambiental',PIB+'Yudja']},
+'Karajá':{r:'Rio Araguaia e ilha do Bananal', t:'Chamam a si mesmos Iny. Suas aldeias acompanham o vale do Araguaia. As bonecas de cerâmica ritxoko, feitas pelas mulheres, são uma das expressões mais conhecidas de sua cultura.', s:['Instituto Socioambiental',PIB+'Iny_Karajá']},
+'Timbira':{r:'Cerrados do Maranhão e do Tocantins', t:'Conjunto de povos de língua Jê, como os Apinayé, os Canela e os Krahô. No século XVIII, as fazendas de gado avançaram da Bahia para o Piauí e o Maranhão e os empurraram para oeste.', s:['Instituto Socioambiental',PIB+'Timbira']},
+'Paresi':{r:'Chapada dos Parecis, atual Mato Grosso', t:'O bandeirante Antônio Pires de Campos registrou o nome na segunda década do século XVIII e chamou a chapada de “reino dos Parecis”. Descreveu um povo numeroso e com organização política própria.', s:['Instituto Socioambiental',PIB+'Paresí']},
+'Payaguá':{r:'Rio Paraguai', t:'Canoeiros que controlavam trechos do rio Paraguai. Em 1725 e 1730, atacaram as monções, as frotas de canoas que ligavam São Paulo às minas de Cuiabá.', s:['Francismar de Carvalho, UEM','https://prh.uem.br/pph/dissertacoes-e-teses/dissertacoes/francismar-alex-lopes-de-carvalho.pdf']},
+'Kaingang':{r:'Planaltos do Sul e oeste paulista', t:'Povo de língua Jê. Viveram livres nos campos e florestas do Sul até o século XIX. Uma expedição de 1810 iniciou a tomada dos campos de Guarapuava. O nome Kaingang só passou a ser usado no fim daquele século.', s:['Instituto Socioambiental',PIB+'Kaingang']},
+'Carijó':{r:'Litoral sul', t:'Nome que cronistas e portugueses davam a parte dos povos de língua guarani, sobretudo no litoral. As fontes da época raramente explicam a diferença entre Carijó e Guarani.', s:['Instituto Socioambiental',PIB+'Guarani_Mbya']},
+'Toba':{r:'Gran Chaco', t:'Chamam a si mesmos Qom e falam uma língua da família guaicuru. Adotaram o cavalo no século XVII. Hoje, são um dos povos indígenas mais numerosos da Argentina.', s:['Wikipédia','https://en.wikipedia.org/wiki/Toba_people']},
+'Abipón':{r:'Sul do Gran Chaco, atual Argentina', t:'Cavaleiros de língua guaicuru. Parte deles se estabeleceu na missão de San Jerónimo, em 1748. O jesuíta Martin Dobrizhoffer, que viveu entre eles, publicou um relato em 1784.', s:['Encyclopedia.com','https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/abipon-people']},
+'Querandí':{r:'Pampas próximos ao rio da Prata', t:'Viviam onde Pedro de Mendoza fundou a primeira Buenos Aires, em 1536. Os conflitos e a fome levaram ao abandono do povoado em 1541. O soldado Ulrico Schmidl deixou a principal descrição deles.', s:['Wikipédia','https://en.wikipedia.org/wiki/Querand%C3%AD']},
+};
+const povoSrc = p => `<a href="${encodeURI(decodeURI(p.s[1]))}" target="_blank" rel="noopener">${esc(p.s[0])}</a>`;
 
 /* =========================================================
    UTILITÁRIOS
@@ -3460,6 +3494,7 @@ function renderSheet(){
     let h=`<div class="sh-head">${rd(c.f)}<div><h2>${esc(c.f==='neu'?'Aldeia '+c.people:c.name)}</h2><div class="sub">${esc(facName(c.f))}${c.f!=='neu'?' · '+rankName(c):''}${mine&&capitalOf(P)&&capitalOf(P).id===c.id?' · capital':''}${c.corte?' · sede da corte':''}</div></div>${close}</div>`;
     if(!mine){ h+=`<div class="stats">${stat('População',IC.pop+' '+c.pop)}${stat('Defesa',IC.str+' '+defAt(c.t).str.toFixed(1).replace('.',','))}${stat('Vida',c.hp+'%')}</div>`;
       if(c.w && c.w.length) h+=`<div class="tags">${c.w.map(k=>`<span class="tag">${esc(WONDERS[k].n)}</span>`).join('')}</div>`;
+      if(c.f==='neu' && POVOS[c.people]) h+=`<div class="povo"><b>${esc(POVOS[c.people].r)}</b><p>${esc(POVOS[c.people].t)}</p><span>Fonte: ${povoSrc(POVOS[c.people])}</span></div>`;
       if(c.f==='neu') h+=`<p class="note">Povo independente. Leve uma unidade militar até uma casa vizinha para negociar uma aliança ou atacar.</p>`;
       else h+=`<p class="note">${truce(P,c.f)?`Em trégua até ${S.truces[tkey(P,c.f)]}.`:'Em guerra. Abra Diplomacia para propor uma trégua.'}</p>`;
       el.innerHTML=h; return; }
@@ -3794,14 +3829,21 @@ function sourcesHTML(){ return `
       <li>Momboré-uaçu: relato de Claude d’Abbeville (1614); Pedro Poti: <a href="https://en.wikipedia.org/wiki/Camar%C3%A3o_Indians%27_letters" target="_blank" rel="noopener">cartas dos Camarão</a>; Clara Camarão: <a href="https://en.wikipedia.org/wiki/Clara_Camar%C3%A3o" target="_blank" rel="noopener">Wikipédia</a> (fontes escassas)</li>
       <li>Nicolás Yapuguay e Juan Yaparí: <a href="https://archive.org/details/explicaciondeelc00yapu" target="_blank" rel="noopener">Explicación de el catecismo (Internet Archive)</a>, <a href="https://jesuitonlinebibliography.bc.edu/catalog/14772" target="_blank" rel="noopener">estudo sobre a edição de 1705</a></li>
     </ul>
+    <div class="grp">Povos independentes</div>
+    <p class="note">${Object.keys(POVOS).map(n=>`${esc(n)}: ${povoSrc(POVOS[n])}`).join('; ')}.</p>
     <div class="grp">Epígrafe</div>
     <p class="note">Carta de Pero Vaz de Caminha a D. Manuel I (1º de maio de 1500). O original está no Arquivo Nacional da Torre do Tombo; as transcrições variam na grafia, e aqui se usa uma versão atualizada.</p>
     `; }
+function showPovos(){ const seen=n=>S && S.cities.some(c=>c.people===n && S.explored[c.t]), k=Object.keys(POVOS).sort((a,b)=>a.localeCompare(b,'pt'));
+  showModal(`<h2>Povos do mapa</h2><p class="note">Os povos independentes que aparecem no jogo. As posições são aproximadas, e o período de cada resumo vai além do ano em que a partida começa. A população e as aldeias são regras do jogo.</p>
+    <div class="tlist">${k.map(n=>`<div class="titem"><div class="lrow"><b>${esc(n)}</b>${seen(n)?'<span class="r"><span class="tag">encontrado</span></span>':''}</div><div class="povo"><b>${esc(POVOS[n].r)}</b><p>${esc(POVOS[n].t)}</p><span>Fonte: ${povoSrc(POVOS[n])}</span></div></div>`).join('')}</div>
+    <div class="row"><button class="btn primary" type="button" data-act="close">Fechar</button></div>`, true); }
 function showSources(){ showModal(`<h2>Fontes históricas</h2>${sourcesHTML()}<div class="row"><button class="btn primary" type="button" data-act="close">Fechar</button></div>`, true); }
 function showMenu(){
   showModal(`<h2>Menu</h2>
     <div class="acts">
       <button class="btn" type="button" data-act="help">Como jogar</button>
+      <button class="btn" type="button" data-act="povos">Povos do mapa</button>
       <button class="btn" type="button" data-act="tut">Guia passo a passo</button>
       <button class="btn" type="button" data-act="guia">Guia e dicas em novas partidas: ${guiaOn()?'ligados':'desligados'}. Trocar</button>
       <button class="btn" type="button" data-act="mus">Música: ${AU.musOn?'ligada':'desligada'}. Trocar</button>
@@ -4040,6 +4082,7 @@ document.addEventListener('click', e=>{
   if(a==='t-cred'){ showCredits(); return; }
   if(a==='mp'){ showMpMenu(); return; }
   if(a==='t-main'){ showStart(); return; }
+  if(a==='povos'){ showPovos(); return; }
   if(a==='t-src'){ showSources(); return; }
   if(a==='t-home'){ tutStop(); if(S){ save(); BG=S; } S=null; clearSel(); if(G) updateHover(null); renderHUD(); showStart(); return; }
   if(a==='restart'){ tutStop(); clearSave(); if(S){ S.explored.fill(1); VIS.fill(1); syncAll(); BG=S; } S=null; clearSel(); if(G){ G.labels.forEach(l=>l.el.remove()); G.labels.clear(); updateHover(null); } $('sheet').hidden=true; showStart(); return; }

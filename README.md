@@ -29,7 +29,8 @@ Eventos, líderes, maravilhas e personagens foram conferidos nas fontes listadas
 - Trilha original e efeitos sonoros gerados na hora pelo navegador (Web Audio), com música e efeitos ligados ou desligados em separado no Menu.
 - Mapa grande (51 × 66 casas) com 24 povos independentes, ou clássico (34 × 44), à escolha em cada partida.
 - Cada estudo tem uma ilustração em pixel art.
+- Resumo histórico com fonte para cada um dos 24 povos independentes (ao tocar na aldeia ou em Menu, Povos do mapa).
 
 ## Testes
 
-`node testes/guia.js ph por` percorre o guia e as dicas (`ph`, `ls` ou `pc`, e a nação). Precisa do Playwright. `node testes/som.js` mede o volume da música e de cada efeito. `node testes/mapa.js sim|velho|tela` simula partidas, abre partidas antigas (precisa do HTML da versão 15 como terceiro argumento) e confere o mapa e os estudos.
+`node testes/guia.js ph por` percorre o guia e as dicas (`ph`, `ls` ou `pc`, e a nação). Precisa do Playwright. `node testes/som.js` mede o volume da música e de cada efeito. `node testes/mapa.js sim|velho|tela` simula partidas, abre partidas antigas (precisa do HTML da versão 15 como terceiro argumento) e confere o mapa e os estudos. `node testes/povos.js` confere as posições e os textos dos povos.
