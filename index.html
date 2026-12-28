@@ -911,7 +911,7 @@ function defAt(ti){
 function preview(u,ti){ const A=unitStr(u,true)*(UT[u.type].siege && cityAt(ti) ? 2.5 : 1)*(cityAt(ti) ? LB(u.f).siege||1 : 1), D=defAt(ti), r=A/Math.max(0.1,D.str); return {A, D:D.str, dD:30*Math.pow(r,0.9), dA:30/Math.pow(r,0.9), kind:D.kind, obj:D.obj}; }
 function civType(f){ return typeOf(f)==='eu' ? 'colono' : 'familia'; }
 function attack(u,ti){
-  const P=S.player, c=cityAt(ti), o=unitAt(ti);
+  const P=S.player, c=cityAt(ti), o=unitAt(ti); if(u.f===P || (c||o||u).f===P) sfx('hit');
   u.acted=1; u.fort=0; { const tg=(c||o)?(c||o).f:null; if(tg && tg!=='neu' && u.f!=='neu') warHit(u.f,tg); }
   if(!c && o && UT[o.type].civ){ const prev=o.f; o.f=u.f; o.type=civType(u.f); o.path=null; o.goal=null; o.mv=0; u.mv=0; gfxDirty();
     log(`${facName(u.f)} capturaram ${UT[o.type].n.toLowerCase()} de ${facName(prev)}.`, u.f===P?'good':(prev===P?'bad':'news')); checkElim(prev); return; }
@@ -950,7 +950,7 @@ function checkElim(f){
 function canFound(u){ if(UT[u.type].miss) return 'Missionários não fundam vilas.'; if(!UT[u.type].civ) return 'Só colonos ou famílias fundam.'; const t=T[u.t]; if(!t.land) return 'Precisa de terra firme.'; if(cityAt(u.t)) return 'Já existe povoação aqui.';
   if(S.cities.some(c=>hexDist(c.t,u.t)<3)) return 'Muito perto de outra povoação (mínimo de 3 casas de distância).';
   const ow=ownerOfTile(u.t); if(ow && ow!==u.f) return 'Território de outro povo.'; if(u.mv<=0) return 'Sem movimento neste turno.'; return null; }
-function foundCity(u){ const f=u.f; const c=addCity(f,u.t,nextName(f),1+(LB(f).foundPop||0)); killUnit(u); fxDust(c.t); c.build = typeOf(f)==='eu'?'soldado':'guerreiro';
+function foundCity(u){ const f=u.f; if(f===S.player) sfx('found'); const c=addCity(f,u.t,nextName(f),1+(LB(f).foundPop||0)); killUnit(u); fxDust(c.t); c.build = typeOf(f)==='eu'?'soldado':'guerreiro';
   if(f===S.player){ log(`Fundada a ${typeOf(f)==='eu'?'vila':'aldeia'} de ${c.name}.`,'good'); toast(`${c.name} fundada`); }
   recalcTerritory(); gfxDirty(); return c; }
 function goldChance(){ return clamp(0.1+(S.year-1560)*0.004, 0.1, 0.6); }
@@ -961,11 +961,11 @@ function nearGoldZone(ti){ const t=T[ti]; for(const k in GOLDZ){ const z=GOLDZ[k
 function negChance(f){ return (typeOf(f)==='in'?0.45:0.3)+(f==='por'?0.1:0)+negB(f); }
 const NEG_COST = f => typeOf(f)==='eu'?25:12;
 function negotiate(u,c){ const f=u.f; addGold(f,-NEG_COST(f)); u.mv=0; u.acted=1;
-  if(Math.random()<negChance(f)){ c.f=f; c.hp=100; S.fac[f].conv=(S.fac[f].conv||0)+1; recalcTerritory(); log(`Os ${c.people} de ${c.name} se aliaram a ${facName(f)}.`, f===S.player?'good':'news'); if(f===S.player) toast(`Aliança com os ${c.people}`); gfxDirty(); return true; }
-  if(f===S.player) log(`Os ${c.people} recusaram a aliança.`,'bad'); return false; }
+  if(Math.random()<negChance(f)){ c.f=f; c.hp=100; S.fac[f].conv=(S.fac[f].conv||0)+1; recalcTerritory(); log(`Os ${c.people} de ${c.name} se aliaram a ${facName(f)}.`, f===S.player?'good':'news'); if(f===S.player){ toast(`Aliança com os ${c.people}`); sfx('good'); } gfxDirty(); return true; }
+  if(f===S.player){ log(`Os ${c.people} recusaram a aliança.`,'bad'); sfx('bad'); } return false; }
 function power(f){ return unitsOf(f).reduce((a,u)=>a+UT[u.type].str*u.hp/100,0) + citiesOf(f).length*8; }
 function truceChance(f,g){ return clamp(0.3+0.3*(power(f)/Math.max(1,power(g))-1)+rel(f,g)/200+negB(f)/2, 0.08, 0.9); }
-function proposeTruce(f,g){ addGold(f,-20); if(Math.random()<truceChance(f,g)){ makeTruce(f,g,30); log(`${facName(g)} aceitaram uma trégua até ${S.year+30}.`,'good'); return true; } addRel(f,g,-2); log(`${facName(g)} recusaram a trégua.`,'bad'); return false; }
+function proposeTruce(f,g){ addGold(f,-20); if(Math.random()<truceChance(f,g)){ makeTruce(f,g,30); log(`${facName(g)} aceitaram uma trégua até ${S.year+30}.`,'good'); if(f===S.player) sfx('good'); return true; } addRel(f,g,-2); log(`${facName(g)} recusaram a trégua.`,'bad'); if(f===S.player) sfx('bad'); return false; }
 
 /* =========================================================
    INTELIGÊNCIA ARTIFICIAL
@@ -1429,7 +1429,7 @@ function researchTurn(f){
   if(st.res && !techAvail(f,st.res)) st.res=null;
   if(f!==P && !st.res){ const o=Object.keys(TECH).filter(k=>techAvail(f,k)).sort((a,b)=>techCost(f,a)-techCost(f,b)); if(o.length) st.res=o[Math.random()<0.7?0:Math.floor(Math.random()*o.length)]; }
   if(st.res && st.sci>=techCost(f,st.res)){ const k=st.res; st.sci-=techCost(f,k); st.tech[k]=S.year; st.res=null; addPrest(f,3);
-    if(f===P){ log(`Estudo concluído: ${TECH[k].n}. ${TECH[k].fx}`,'good'); toast(`Estudo concluído: ${TECH[k].n}`); } else if(S.met[f]) log(`${facName(f)} dominaram: ${TECH[k].n}.`,'news'); }
+    if(f===P){ log(`Estudo concluído: ${TECH[k].n}. ${TECH[k].fx}`,'good'); toast(`Estudo concluído: ${TECH[k].n}`); sfx('study'); } else if(S.met[f]) log(`${facName(f)} dominaram: ${TECH[k].n}.`,'news'); }
 }
 
 /* ---------- maravilhas ---------- */
@@ -2916,7 +2916,7 @@ function syncFields(){
 }
 
 /* ---------- unidades e povoações (desenhadas a cada quadro) ---------- */
-function gfxStep(u,ti){ if(!G || !G.world) return; let m=G.umove.get(u.id); const from=m?m.cur:unitPx(u.t); if(!m){ m={cur:from.slice(), q:[]}; G.umove.set(u.id,m); } m.q.push(unitPx(ti)); }
+function gfxStep(u,ti){ if(S && u.f===S.player) sfx('step'); if(!G || !G.world) return; let m=G.umove.get(u.id); const from=m?m.cur:unitPx(u.t); if(!m){ m={cur:from.slice(), q:[]}; G.umove.set(u.id,m); } m.q.push(unitPx(ti)); }
 function gfxLunge(u,ti){ if(!G || !G.world) return; const a=unitPx(u.t), b=unitPx(ti); G.umove.set(u.id,{cur:a.slice(), q:[], lunge:{a,b,t:0}}); }
 function unitPx(ti){ const p=hexPx(ti); return cityAt(ti)? [p[0]+18,p[1]+24] : [p[0],p[1]+8]; }
 function syncUnits(){}
@@ -3461,11 +3461,11 @@ function renderSheet(){
   el.innerHTML=h;
 }
 function eraName(y){ return y<1815 ? 'Brasil Colônia' : (y<1822 ? 'Reino Unido a Portugal e Algarves' : 'Império do Brasil'); }
-function yearBanner(){ const el=$('banner'); if(!el) return; el.innerHTML=`<div class="by">${S.year}</div><div class="bs">${eraName(S.year)} · ${S.mp && S.mp.active!==S.player ? 'vez de '+esc(mpName(S.mp.active)) : 'sua vez'}</div>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+function yearBanner(){ sfx('turn'); const el=$('banner'); if(!el) return; el.innerHTML=`<div class="by">${S.year}</div><div class="bs">${eraName(S.year)} · ${S.mp && S.mp.active!==S.player ? 'vez de '+esc(mpName(S.mp.active)) : 'sua vez'}</div>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 let toastT=null; function toast(msg){ const el=$('toast'); if(!el) return; if(MP.host && MP.HS && S===MP.HS && S.player!==MP.me) return; el.textContent=msg; el.style.opacity='1'; clearTimeout(toastT); toastT=setTimeout(()=>el.style.opacity='0',1900); }
 function showModal(html,wide){ const m=$('modal'); m.innerHTML=`<div class="mcard${wide?' wide':''}" role="dialog" aria-modal="true">${html}</div>`; m.hidden=false; const b=m.querySelector('button'); if(b) b.focus({preventScroll:true}); }
 function closeModal(){ const m=$('modal'); if(!m) return; m.hidden=true; m.innerHTML=''; }
-function showEvent(it){ const ev=EVENTS[it.i]; const ch = ev.choices ? ev.choices.map((c,k)=>`<button class="btn" type="button" data-ev="${k}"><b>${esc(c.t)}</b><span>${esc(c.d)}</span></button>`).join('') : `<button class="btn primary" type="button" data-ev="ok">Continuar</button>`;
+function showEvent(it){ sfx('news'); const ev=EVENTS[it.i]; const ch = ev.choices ? ev.choices.map((c,k)=>`<button class="btn" type="button" data-ev="${k}"><b>${esc(c.t)}</b><span>${esc(c.d)}</span></button>`).join('') : `<button class="btn primary" type="button" data-ev="ok">Continuar</button>`;
   const yr = ev.title==='A Independência'?1822:ev.title==='A corte no Brasil'?1808:ev.title==='Pombal expulsa os jesuítas'?1759:ev.title==='Rio de Janeiro, nova capital'?1763:ev.title==='A Inconfidência Mineira'?1789:ev.title==='Ouro em Cuiabá'?1719:ev.title==='A Guerra Guaranítica'?1754:ev.title==='A Lei Áurea'?1888:ev.title==='A Proclamação da República'?1889:ev.y;
   showModal(`<div class="ev-year">${yr}</div><h2>${esc(ev.title)}</h2><p>${esc(ev.text)}</p>${ev.note&&!ev.choices?`<p class="eff">Efeito no jogo: ${esc(ev.note)}</p>`:''}<div class="choices">${ch}</div>`); }
 function resolveEvent(k){ const it=S.queue[0]; if(!it) return; const ev=EVENTS[it.i];
@@ -3691,6 +3691,7 @@ function showOptions(){
   titlePanel(`<div class="p-h">Opções</div>
     <div class="list">
       <div class="t-row"><span class="t-note" style="min-width:150px">Dificuldade da IA</span><div class="seg" role="group" aria-label="Dificuldade">${Object.keys(DIFF).map(k=>`<button type="button" data-diff="${k}" aria-pressed="${TS.diff===k}">${DIFF[k].n}</button>`).join('')}</div><span class="t-note" id="diffNote">${DIFF[TS.diff].d}.</span></div>
+      <div class="t-row"><span class="t-note" style="min-width:150px">Som</span><button class="btn" type="button" data-act="mus">Música: ${AU.musOn?'ligada':'desligada'}</button><button class="btn" type="button" data-act="som">Efeitos: ${AU.fxOn?'ligados':'desligados'}</button></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Guia e dicas</span><button class="btn" type="button" data-act="guia">${guiaOn()?'Ligados':'Desligados'} · trocar</button><span class="t-note">Mostra o que fazer e como fazer em cada partida nova.</span></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Luz e água</span><button class="btn" type="button" data-act="fx">${FX.on?'Ligadas':'Desligadas'} · trocar</button><span class="t-note">Iluminação, brilho na água e relevo sombreado pelo sol.</span></div>
       <div class="t-row"><span class="t-note" style="min-width:150px">Dia e noite</span><button class="btn" type="button" data-act="cyc">${FX.cyc?'Ligado':'Desligado'} · trocar</button><span class="t-note">À noite as vilas e aldeias se acendem. Um dia dura 7 minutos.</span></div>
@@ -3754,6 +3755,8 @@ function showMenu(){
       <button class="btn" type="button" data-act="help">Como jogar</button>
       <button class="btn" type="button" data-act="tut">Guia passo a passo</button>
       <button class="btn" type="button" data-act="guia">Guia e dicas em novas partidas: ${guiaOn()?'ligados':'desligados'}. Trocar</button>
+      <button class="btn" type="button" data-act="mus">Música: ${AU.musOn?'ligada':'desligada'}. Trocar</button>
+      <button class="btn" type="button" data-act="som">Efeitos sonoros: ${AU.fxOn?'ligados':'desligados'}. Trocar</button>
       <button class="btn" type="button" data-act="quality">Gráficos: ${QUALITY.hi?'alto (sombras)':'leve'}. Trocar</button>
       <button class="btn" type="button" data-act="fx">Luz e efeitos de água: ${FX.on?'ligados':'desligados'}. Trocar</button>
       <button class="btn" type="button" data-act="cyc" ${FX.on?'':'disabled'}>Dia e noite: ${FX.cyc?'ligado':'desligado (sempre dia)'}. Trocar</button>
@@ -3814,13 +3817,13 @@ function showDiplo(){
 }
 // ---- Fila: eventos, propostas, maravilhas e personagens
 function showQ(it){ if(!it) return; if(it.kind==='dip') return showDipOffer(it); if(it.kind==='wonder') return showWonderDone(it); if(it.kind==='gp') return showGreat(it); showEvent(it); }
-function showDipOffer(it){ const d=dipText(it), L=leaderOf(it.f);
+function showDipOffer(it){ sfx('news'); const d=dipText(it), L=leaderOf(it.f);
   showModal(`<div class="dlg">${faceImg(it.f,'dbig')}<div><div class="ev-year">${S.year}</div><h2>${esc(d.h)}</h2><div class="sub">${esc(facName(it.f))}${L?' · '+esc(L.n):''} · opinião ${relLabel(rel(S.player,it.f))}</div></div></div>
     <p>${esc(d.p)}</p><div class="choices"><button class="btn" type="button" data-dq="yes" ${it.t==='tribute'&&S.fac[S.player].gold<it.g?'disabled':''}><b>${esc(d.yes)}</b>${d.ny?`<span>${esc(d.ny)}</span>`:''}</button>${d.no?`<button class="btn" type="button" data-dq="no"><b>${esc(d.no)}</b><span>${esc(d.nn)}</span></button>`:''}</div>`); }
-function showWonderDone(it){ const w=WONDERS[it.k], c=wonderCity(it.k);
+function showWonderDone(it){ sfx('win'); const w=WONDERS[it.k], c=wonderCity(it.k);
   showModal(`<div class="dlg"><img class="dbig" src="${wonderURL(it.k)}" alt=""><div><div class="ev-year">${S.year}</div><h2>${esc(w.n)}</h2><div class="sub">Maravilha concluída${c?' em '+esc(c.name):''}</div></div></div>
     <p>${esc(w.h)}</p><p class="eff">Efeito no jogo: ${esc(w.fx)} +2 de prestígio por turno.</p><div class="choices"><button class="btn primary" type="button" data-dq="ok">Continuar</button></div>`); }
-function showGreat(it){ const g=GREAT_BY[it.k];
+function showGreat(it){ sfx('study'); const g=GREAT_BY[it.k];
   showModal(`<div class="dlg"><img class="dbig" src="${portraitURL(g.k,g.f)}" alt="Retrato de ${esc(g.n)}"><div><div class="ev-year">${S.year}</div><h2>${esc(g.n)}</h2><div class="sub">${esc(g.t)}</div></div></div>
     <p>${esc(g.bio)}</p><p class="eff">Efeito no jogo: ${esc(g.fx)}</p><p class="fine" style="margin-top:0">O retrato é uma interpretação em pixel art. A data em que a personagem aparece é uma regra do jogo.</p><div class="choices"><button class="btn primary" type="button" data-dq="ok">Receber</button></div>`); }
 function resolveQ(ans){ const it=S.queue[0]; if(!it) return;
@@ -3876,6 +3879,7 @@ function showEmpire(tab){ if(tab) EMP.tab=tab; const P=S.player, st=S.fac[P], eu
 }
 function showEnd(){
   const P=S.player, {kind,by}=S.result||{}; const rows=MAJORS.map(f=>({f,s:score(f),n:citiesOf(f).length})).sort((a,b)=>b.s-a.s); const top=rows[0].f;
+  sfx((kind==='dominio' && (by||P)===P) || (kind==='fim' && top===P) ? 'win' : 'lose');
   let title, msg;
   if(kind==='dominio'){ const W=by||P; title= W===P?'Vitória por domínio':'Derrota'; msg=`${facName(W)}${S.mp?' ('+esc(mpName(W))+')':''} controlam ${citiesOf(W).length} das ${S.cities.length} povoações em ${S.year}.`; }
   else if(kind==='derrota'){ title='Derrota'; msg=`${FAC[P].name} perderam suas últimas povoações e unidades em ${S.year}.`; }
@@ -3918,6 +3922,7 @@ document.addEventListener('click', e=>{
   if(a==='close'){ closeModal(); return; }
   if(a==='back'){ showNations(); return; }
   if(a==='help'){ showHelp(); return; }
+  if(a==='som'||a==='mus'){ auSet(a==='som'?'fxOn':'musOn'); if(S) showMenu(); else showOptions(); return; }
   if(a==='guia'){ guiaSet(!guiaOn()); if(S) showMenu(); else showOptions(); return; }
   if(a==='fx'||a==='cyc'){ if(a==='fx'){ fxSet('on',!FX.on); FX.guard=false; } else fxSet('cyc',!FX.cyc); if(S) showMenu(); else showOptions(); return; }
   if(a==='quality'){ QUALITY.hi=!QUALITY.hi; try{ localStorage.setItem('tvc-q', QUALITY.hi?'hi':'lo'); }catch(err){} save(); location.reload(); return; }
@@ -3958,6 +3963,87 @@ $('bLog').addEventListener('click',()=>{ const d=$('drawer'); d.hidden=!d.hidden
 $('bDip').addEventListener('click',()=>{ if(S && !S.over) showDiplo(); });
 $('bImp').addEventListener('click',()=>{ if(S && !S.over) showEmpire(); });
 $('bMap').addEventListener('click',()=>{ if(S) toggleMini(); });
+
+/* =========================================================
+   SOM (v15): trilha e efeitos gerados na hora com Web Audio, sem arquivos externos
+   ========================================================= */
+const AU={ctx:null, out:null, mus:null, fx:null, sea:null, fxOn:true, musOn:true, last:{}, notes:new Map(), noise:null, next:0, bar:0, timer:0};
+try{ AU.fxOn=localStorage.getItem('tvc-som')!=='0'; AU.musOn=localStorage.getItem('tvc-mus')!=='0'; }catch(e){}
+function auSession(){ try{ if(navigator.audioSession) navigator.audioSession.type = AU.fxOn||AU.musOn ? 'playback' : 'auto'; }catch(e){} }
+// Navegadores só liberam áudio depois de um toque; no iPhone ele também pode ser interrompido (ligação, troca de app).
+function auWake(){
+  if(!(AU.fxOn||AU.musOn) || document.hidden) return;
+  if(!AU.ctx){
+    const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+    auSession();
+    try{ AU.ctx=new C(); }catch(e){ return; }
+    const c=AU.ctx, cp=c.createDynamicsCompressor(); cp.threshold.value=-14; cp.ratio.value=5;
+    const g=v=>{ const n=c.createGain(); n.gain.value=v; return n; };
+    AU.out=g(0.9); AU.out.connect(cp); cp.connect(c.destination);
+    AU.fx=g(AU.fxOn?0.8:0); AU.fx.connect(AU.out); AU.mus=g(AU.musOn?0.85:0); AU.mus.connect(AU.out);
+    const nb=c.createBuffer(1,44100*2,44100), d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; AU.noise=nb;
+    const s=c.createBufferSource(), lp=c.createBiquadFilter(), sg=g(0.05), lfo=c.createOscillator(), lg=g(0.03);
+    s.buffer=nb; s.loop=true; lp.type='lowpass'; lp.frequency.value=480; lfo.frequency.value=0.11; lfo.connect(lg); lg.connect(sg.gain); s.connect(lp); lp.connect(sg); sg.connect(AU.mus); s.start(); lfo.start();
+    AU.next=c.currentTime+0.4; AU.timer=setInterval(auMusic,250);
+  }
+  if(AU.ctx.state!=='running'){ try{ const p=AU.ctx.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+}
+['pointerup','touchend','click','keydown'].forEach(t=>document.addEventListener(t,auWake,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{ if(!AU.ctx) return; if(document.hidden){ try{ const p=AU.ctx.suspend(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} } else auWake(); });
+function auSet(k){
+  AU[k]=!AU[k]; try{ localStorage.setItem(k==='fxOn'?'tvc-som':'tvc-mus',AU[k]?'1':'0'); }catch(e){}
+  auSession(); auWake(); if(!AU.ctx) return;
+  AU.fx.gain.value=AU.fxOn?0.8:0; AU.mus.gain.value=AU.musOn?0.85:0;
+  if(!AU.fxOn && !AU.musOn){ try{ AU.ctx.suspend(); }catch(e){} }
+  if(k==='fxOn') sfx('study');
+}
+const auHz=m=>440*Math.pow(2,(m-69)/12);
+// corda dedilhada (Karplus-Strong), guardada por nota
+function auString(m){
+  let b=AU.notes.get(m); if(b) return b; const R=22050, n=Math.round(R*1.9), N=Math.max(2,Math.round(R/auHz(m))); b=AU.ctx.createBuffer(1,n,R); const d=b.getChannelData(0);
+  let p=0; for(let i=0;i<N;i++){ p=p*0.45+(Math.random()*2-1)*0.55; d[i]=p; }
+  for(let i=N;i<n;i++) d[i]=0.4975*(d[i-N]+d[i-N+1>=i?i-N:i-N+1]);
+  for(let i=0;i<n;i++) d[i]*=Math.min(1,(n-i)/2500);
+  AU.notes.set(m,b); return b;
+}
+function auPluck(m,t,v,to){ const c=AU.ctx, s=c.createBufferSource(), g=c.createGain(); s.buffer=auString(m); g.gain.value=v; s.connect(g); g.connect(to||AU.mus); s.start(t); }
+function auTone(f,t,d,v,type,f2,to){ const c=AU.ctx, o=c.createOscillator(), g=c.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(to||AU.fx); o.start(t); o.stop(t+d+0.03); }
+function auNoise(t,d,v,f,type,f2){ const c=AU.ctx, s=c.createBufferSource(), q=c.createBiquadFilter(), g=c.createGain(); s.buffer=AU.noise; q.type=type||'bandpass'; q.frequency.setValueAtTime(f,t); if(f2) q.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(q); q.connect(g); g.connect(AU.fx); s.start(t,Math.random()); s.stop(t+d+0.03); }
+const SFX={
+  tap:t=>auTone(620,t,0.06,0.24,'triangle',480),
+  step:t=>{ [0,0.13,0.26].forEach(o=>auNoise(t+o,0.07,0.75,1000,'lowpass',300)); },
+  found:t=>{ [0,0.16,0.32].forEach(o=>{ auNoise(t+o,0.05,0.5,1500); auTone(190,t+o,0.09,0.4,'square',90); }); [62,66,69,74].forEach((m,i)=>auPluck(m,t+0.5+i*0.09,0.7,AU.fx)); },
+  hit:t=>{ auNoise(t,0.35,0.9,1800,'lowpass',120); auTone(130,t,0.3,0.7,'sine',45); auNoise(t+0.16,0.25,0.5,900,'lowpass',100); },
+  turn:t=>{ auTone(147,t,0.9,0.4,'sine'); auTone(294,t,1.3,0.22,'sine'); auTone(588,t,0.9,0.2,'sine'); },
+  study:t=>[69,74,78,81].forEach((m,i)=>auPluck(m,t+i*0.08,0.6,AU.fx)),
+  news:t=>{ [0,0.17].forEach((o,i)=>{ auTone(auHz(i?74:69),t+o,i?0.6:0.17,0.3,'sawtooth'); }); },
+  good:t=>{ auTone(1180,t,0.18,0.26,'sine'); auTone(1570,t+0.09,0.35,0.26,'sine'); },
+  bad:t=>{ auTone(330,t,0.22,0.34,'triangle',260); auTone(250,t+0.18,0.4,0.34,'triangle',120); },
+  win:t=>[62,66,69,74,78,81,86].forEach((m,i)=>{ auPluck(m,t+i*0.12,0.8,AU.fx); auTone(auHz(m),t+i*0.12,0.5,0.1,'sawtooth'); }),
+  lose:t=>[69,65,62,57].forEach((m,i)=>{ auPluck(m,t+i*0.26,0.8,AU.fx); auTone(auHz(m-12),t+i*0.26,0.6,0.14,'triangle'); }),
+};
+function sfx(k){
+  if(!AU.fxOn || !AU.ctx || AU.ctx.state!=='running') return;
+  if(S && MP.host && MP.HS && S===MP.HS && S.player!==MP.me) return;
+  const now=performance.now(); if(now-(AU.last[k]||-1e4)<160) return; AU.last[k]=now;
+  try{ SFX[k](AU.ctx.currentTime+0.01); }catch(e){ console.error(e); }
+}
+// Trilha original: ponteado em compasso de 3, escolhido a cada compasso, com pausas em que só ficam o mar e os pássaros
+const AU_CH=[[50,57,62,66],[50,57,62,66],[48,55,60,64],[55,59,62,67],[50,57,62,66],[47,54,59,62],[48,55,60,64],[45,52,57,61]], AU_SC=[69,71,72,74,76,78,81];
+function auMusic(){
+  const c=AU.ctx; if(!c || c.state!=='running' || !AU.musOn) return; if(AU.next<c.currentTime) AU.next=c.currentTime+0.1;
+  const q=0.62;
+  while(AU.next<c.currentTime+0.9){
+    const t=AU.next, b=AU.bar++%28;
+    if(b<24){ const ch=AU_CH[b%8]; auPluck(ch[0],t,0.5); [1,2,3,2,1].forEach((k,i)=>auPluck(ch[k],t+(i+1)*q/2,0.2+Math.random()*0.08));
+      if(b>=4){ let n=AU.mel==null?3:AU.mel; [0,1,2].forEach(i=>{ if(i && Math.random()<0.45) return; n=clamp(n+Math.floor(Math.random()*5)-2,0,AU_SC.length-1); auPluck(AU_SC[n],t+i*q,0.42); }); AU.mel=n; } }
+    if(b>=24 || Math.random()<0.12){ const f=2100+Math.random()*1300, o=Math.random()*0.8; for(let i=0;i<3;i++) auTone(f*(1+i*0.05),t+o+i*0.13,0.09,0.03,'sine',f*1.3,AU.mus); }
+    AU.next+=q*3;
+  }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(b && !b.disabled) sfx('tap'); },true);
 
 /* =========================================================
    GUIA DO JOGADOR (v14): pop-up de abertura, passo a passo e dicas na hora certa.

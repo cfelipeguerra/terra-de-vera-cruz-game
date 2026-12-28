@@ -26,7 +26,8 @@ Os jogadores se encontram pelo servidor público do PeerJS. Algumas redes de emp
 ## História e fontes
 
 Eventos, líderes, maravilhas e personagens foram conferidos nas fontes listadas em **Créditos**, dentro do jogo. Números, bônus e posições iniciais são regras do jogo, não dados históricos. Os retratos dos líderes são interpretações em pixel art. Os estandartes dos povos indígenas são símbolos criados para o jogo.
+- Trilha original e efeitos sonoros gerados na hora pelo navegador (Web Audio), com música e efeitos ligados ou desligados em separado no Menu.
 
 ## Testes
 
-`node testes/guia.js ph por` percorre o guia e as dicas (`ph`, `ls` ou `pc`, e a nação). Precisa do Playwright.
+`node testes/guia.js ph por` percorre o guia e as dicas (`ph`, `ls` ou `pc`, e a nação). Precisa do Playwright. `node testes/som.js` mede o volume da música e de cada efeito.
